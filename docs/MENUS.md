@@ -35,6 +35,20 @@ The search term is copied to your clipboard for the web services that open.
 
 **Adult (NSFW) sites** are left out of username searches unless the case allows them (Case → **Adult-site (NSFW) searches**). Then Sherlock adds its NSFW sites (`--nsfw`), Maigret also checks every site it tags porn, erotic or webcam (a second report in `maigret-adult/`), and Blackbird keeps its NSFW sites (otherwise `--no-nsfw`). Each result folder's `search-settings.txt` says which applied. Dating sites are searched either way. Username variants are never checked against adult sites: they're guesses.
 
+## tb-phone
+
+**Phone number**: everything about one number, and the numbers in a set of files. Type the number any way it was written; if it has no `+code`, the menu asks which country it's from (remembered for next time). Each result folder is named after the number in international (E.164) form, `+447911123456`, so all the checks on one number sit together.
+
+| Option | What it does | Output |
+|---|---|---|
+| Analyse a number and open searches | **Offline** ([libphonenumber](https://github.com/google/libphonenumber)): valid or not, country, area, the carrier the range was **first allocated** to, line type (mobile, landline, VoIP, toll-free, premium rate, personal number…) with what it means, the time zone and the local time there now. Numbers reserved for films and TV (Ofcom's drama ranges, North America's 555-0100 to 0199) are flagged as fictional. Then the number written every common way (`020 7946 0000`, `020-7946-0000`, `+44 20 7946 0000`, `00442079460000`, …) and, if you want them, searches opened in the browser: Google (every format, spam and scam reports, social media, documents, paste sites, adverts), Bing, DuckDuckGo, Yandex, WhatsApp (`wa.me`), Telegram (`t.me/+number`) and the directories in the number's country pack | `phone.json`, `formats.txt`, `links.txt` |
+| Current carrier and line type | [Twilio Lookup](https://www.twilio.com/docs/lookup/v2-api) (needs a Twilio Account SID and Auth Token under **API keys**; billed per lookup, about one US cent): the line type and the carrier the number is on **today**, from the mobile network, so it follows porting; for US numbers also the caller name on record (CNAM). Shows when the number has been ported away from the range's first carrier | `twilio.json` (readable only by you) |
+| Telegram account for a number | With the research account (Telegram → **Log in for searches**): adds the number to the account's contacts for a moment, reads the profile, then removes it. The owner isn't notified. Only finds accounts whose owner lets anyone find them by number, so "not found" doesn't mean "not on Telegram". Telegram limits how many numbers an account can check | `user.json`, `profile_photo.jpg` |
+| Find phone numbers in files | Every number in text, CSV, JSON, HTML (including click-to-call links), email (`.eml`), Markdown, subtitles and PDF (with `pdftotext`) files: chat exports, documents, captured pages. Numbers without `+code` are read as numbers of the country you give. Counts each number, how it was written and where. The files are copied into the result folder | `numbers.csv`, `sources/` |
+| Breach data for a number | `tb_breach phone` with the number in international form (LeakCheck, DeHashed and Intelligence X with your keys; see [BREACH-DARKWEB.md](BREACH-DARKWEB.md)) | as **Breach data** |
+
+What the results mean: the **original carrier** is who the range was given to, not necessarily who serves the number now (people keep their number when they switch). A **VoIP** number is often a virtual or app number, easy to get without ID and to throw away. In the US and Canada, landlines and mobiles share the same ranges, so the type reads "landline or mobile" until a carrier lookup says which. The area is the range's area, not where the owner is. Numbers found in result folders and files go to the case's `Selectors.md`, with these menus as next steps.
+
 ## tb-telegram
 
 Telegram research. The first options need no account: they read Telegram's public web pages (text only). The rest use a Telegram **research** account, never a personal one.
@@ -294,7 +308,7 @@ The `lan` module turns it on during the first install **in a VM**, and leaves it
 
 ## tb-keys
 
-Add, check or remove API keys (Have I Been Pwned, Intelligence X, DeHashed, LeakCheck). Keys are typed into a hidden field, stored in `~/.config/truebearing/keys.env` (readable only by you), and never logged.
+Add, check or remove API keys (Have I Been Pwned, Intelligence X, DeHashed, LeakCheck, Twilio for phone carrier lookups, and Telegram's API ID and hash). Keys are typed into a hidden field, stored in `~/.config/truebearing/keys.env` (readable only by you), and never logged.
 
 ## tb-case
 

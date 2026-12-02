@@ -10,6 +10,7 @@ while true; do
   choice=$(ui_list "Active case: $case_name" \
     "Missing person (profile, timeline, findings)" \
     "Username & email" \
+    "Phone number" \
     "Telegram" \
     "Domain & infrastructure" \
     "Media download" \
@@ -40,6 +41,7 @@ while true; do
   case "$choice" in
     "Missing person"*)         tb-missing ;;
     "Username & email")        tb-username ;;
+    "Phone number")            tb-phone ;;
     "Telegram")                tb-telegram ;;
     "Domain & infrastructure") tb-domain ;;
     "Media download")          tb-media ;;

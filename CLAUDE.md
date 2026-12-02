@@ -27,6 +27,10 @@ references to them.
   `cell()`/`code()`/`fence()`/`flink()`; never put raw web-sourced text in a link.
 - `lib/tb_country.py`: engine for `tb-country` (reads the country packs, builds
   search links, phone analysis, `validate`).
+- `lib/tb_phone.py`: engine for `tb-phone` (offline number analysis, search
+  formats and links, Twilio lookup, numbers in files). Runs in the core venv
+  through the `tb_phone` wrapper written by `modules/60-countries.sh`; tests
+  need `TB_PHONE_PY` (a Python with `phonenumbers`) or they skip it.
 - `lib/tb_guides.py`: renders `docs/*.md` to offline HTML in `~/TrueBearing/Guides`
   (desktop module; GitHub-style anchors via pandoc's `gfm` reader). Keep the
   guides' internal links working: `tests/run.sh` checks every anchor.
@@ -129,8 +133,9 @@ Still untested: Proxmox/Kasm, Kali, Parrot, macOS. See CHANGELOG.md.
 5. **Not yet tried in a real VM** (tests and containers only): LAN isolation
    (`tb-lan`; containers don't exercise boot-time loading or a real LAN),
    OnionShare receive and send, adult-site flags with the real Sherlock,
-   Maigret and Blackbird, the face-search menu, and the case close, reopen and
-   edit-intake flows.
+   Maigret and Blackbird, the face-search menu, the case close, reopen and
+   edit-intake flows, and `tb-phone`'s Telegram check and Twilio lookup
+   (written against the APIs' docs, Dec 2026; untested with real accounts).
 
 ## Future ideas (not started)
 

@@ -10,6 +10,8 @@ KEYS="HIBP_API_KEY|Have I Been Pwned|https://haveibeenpwned.com/API/Key
 INTELX_API_KEY|Intelligence X|https://intelx.io/account?tab=developer
 DEHASHED_API_KEY|DeHashed|https://app.dehashed.com/
 LEAKCHECK_API_KEY|LeakCheck|https://leakcheck.io/
+TWILIO_ACCOUNT_SID|Twilio Account SID (phone carrier lookups)|https://console.twilio.com/
+TWILIO_AUTH_TOKEN|Twilio Auth Token|https://console.twilio.com/
 TELEGRAM_API_ID|Telegram API ID|https://my.telegram.org/apps
 TELEGRAM_API_HASH|Telegram API hash|https://my.telegram.org/apps"
 

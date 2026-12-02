@@ -39,7 +39,8 @@ TOOLS = {
     "shell": ["zsh", "fzf", "eza", "ranger", "pay-respects"],
     "truebearing": ["truebearing", "tb-country", "tb-breach", "tb-darkweb", "tb-evidence", "tb-case",
                   "tb-archive", "tb-video", "tb-telegram", "tb_breach", "tb_darkweb", "tb_evidence",
-                  "tb_casework", "tb-watch", "tb_watch", "tb-map", "tb_casemap", "tb-notes", "tb_vault", "tb_telegram", "tb_missing"],
+                  "tb_casework", "tb-watch", "tb_watch", "tb-map", "tb_casemap", "tb-notes", "tb_vault", "tb_telegram", "tb_missing",
+                  "tb-phone", "tb_phone"],
 }
 NO_VERSION = {"truebearing"}            # GUI menus: presence only
 

@@ -74,7 +74,8 @@ LABELS = {"username": "Username search", "variants": "Username variants", "email
           "capture": "Page capture", "metadata": "Metadata", "image": "Image analysis", "ocr": "Text in images (OCR)",
           "same-photo": "Same-photo finder", "video": "Video verification", "geo": "Photo geolocation",
           "shadow": "Shadow analysis", "face": "Face comparison", "map": "Case map", "translation": "Translation",
-          "breach": "Breach data", "darkweb": "Dark web", "received": "Received files (OnionShare)", "triage": "File triage", "email-headers": "Email headers", "ransomware": "Ransomware claims", "subject": "Subject"}
+          "breach": "Breach data", "darkweb": "Dark web", "received": "Received files (OnionShare)", "triage": "File triage", "email-headers": "Email headers", "ransomware": "Ransomware claims", "subject": "Subject",
+          "phone": "Phone number", "phone-extract": "Phone numbers in files"}
 IMAGE_EXT = (".png", ".jpg", ".jpeg", ".webp", ".gif")
 TEXT_SKIP = {"console.log", "page.html.txt", "manifest.sha256", ".tb-tools"}
 PRIORITY_TEXT = ["summary.txt", "sherlock.txt", "rdap.txt", "dns.txt", "live.txt", "subdomains.txt", "links.txt",
@@ -1240,14 +1241,17 @@ RX = {"email": re.compile(r"\b[A-Za-z0-9._%+-]{1,64}@[A-Za-z0-9.-]{1,190}\.[A-Za
       "crypto": re.compile(r"(?<![A-Za-z0-9])(?:[13][1-9A-HJ-NP-Za-km-z]{25,34}|bc1[02-9ac-hj-np-z]{11,71}|0x[0-9a-fA-F]{40})(?![A-Za-z0-9])")}
 # Which result kinds a search target is, and next steps per selector type (menu paths, shown as text)
 TARGET_TYPE = {"username": "username", "email": "email", "ghunt": "email", "domain": "domain", "crawl": "domain",
-               "lookalike": "domain", "telegram": "telegram", "darkweb": "onion"}
+               "lookalike": "domain", "telegram": "telegram", "darkweb": "onion", "phone": "phone"}
 PIVOTS = {"username": [("Username & email → Username search", "Username search"), ("Breach data → username", "Breach data"),
                        ("Telegram → Look up", "Telegram")],
           "email": [("Username & email → Email (holehe)", "Email search"), ("Breach data → email", "Breach data"),
                     ("Username & email → Google account (Gmail)", "Google account")],
           "domain": [("Domain & infrastructure", "Domain recon"), ("Breach data → domain", "Breach data"),
                      ("Capture web pages", "Page capture")],
-          "phone": [("Country search → Phone number", "Country search"), ("Breach data → phone", "Breach data")],
+          "phone": [("Phone number → Analyse a number and open searches", "Phone analysis"),
+                    ("Phone number → Telegram account for a number", "Telegram"),
+                    ("Phone number → Current carrier (Twilio)", "Phone carrier"),
+                    ("Breach data → phone", "Breach data")],
           "ip": [("Domain & infrastructure → WHOIS/DNS", "Domain recon")],
           "onion": [("Dark web → capture the page", "Dark web")],
           "telegram": [("Telegram → User profile / Look up", "Telegram")],
@@ -1348,7 +1352,10 @@ def extract(case_dir, result_dir, info, console, files):
             found.append({"type": kind, "value": v, "source": src, "tool": tool or info["label"]})
     t = TARGET_TYPE.get(info["kind"])
     if t:
-        add(t, info["target"].replace(" ", ""), "search target", SEARCHED)
+        target = info["target"].replace(" ", "")
+        if t == "phone":                 # tb-phone names its folders after the E.164 number; the slug drops the +
+            target = "+" + target.lstrip("+")
+        add(t, target, "search target", SEARCHED)
     for site, url, tool in found_accounts(console, info["label"]):
         if url.startswith("http") and norm("url", url):
             add("url", url, "tool hit", tool)
@@ -1373,6 +1380,13 @@ def extract(case_dir, result_dir, info, console, files):
         scan(base["headers.txt"], ("email", "ip"))
     if info["kind"] in ("breach", "email", "ghunt") and "summary.txt" in base:
         scan(base["summary.txt"], ("email",))
+    if info["kind"] == "phone-extract" and "numbers.csv" in base:
+        try:
+            with open(os.path.join(result_dir, base["numbers.csv"]), newline="", encoding="utf-8") as fh:
+                for r in itertools.islice(csv.DictReader(fh), 500):
+                    add("phone", r.get("e164") or "", "numbers.csv")
+        except (OSError, csv.Error):
+            pass
     if "onion_addresses.txt" in base:
         scan(base["onion_addresses.txt"], ("onion",))
     # Crypto addresses are checksum-verified, so free text is safe to read for them

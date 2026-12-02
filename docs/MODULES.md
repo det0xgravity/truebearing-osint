@@ -114,7 +114,7 @@ Tools for checking received or suspicious files without opening them: [ClamAV](h
 
 ## countries
 
-Creates a private Python environment with Google's [libphonenumber](https://github.com/daviddrysdale/python-phonenumbers) for the phone analysis in `tb-country`. The country packs themselves are installed by `core`, and their bookmark folders by `browsers`. See [COUNTRIES.md](COUNTRIES.md).
+Creates a private Python environment with Google's [libphonenumber](https://github.com/daviddrysdale/python-phonenumbers) for the phone analysis in `tb-country` and the **Phone number** menu (`tb-phone`), and the `tb_phone` engine that runs in it. The country packs themselves are installed by `core`, and their bookmark folders by `browsers`. See [COUNTRIES.md](COUNTRIES.md).
 
 ## desktop
 

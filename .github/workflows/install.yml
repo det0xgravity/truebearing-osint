@@ -57,4 +57,4 @@ jobs:
             echo "Hola, estoy bien." | tb_translate text es en | tee /tmp/t.txt
             grep -qi "fine\|well\|good\|okay" /tmp/t.txt'
       - name: Functional tests
-        run: su ns -c "cd '$GITHUB_WORKSPACE' && bash tests/run.sh"
+        run: su ns -c "cd '$GITHUB_WORKSPACE' && TB_PHONE_PY=\$HOME/.local/share/truebearing/venvs/core/bin/python bash tests/run.sh"

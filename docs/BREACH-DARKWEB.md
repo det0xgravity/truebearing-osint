@@ -41,6 +41,8 @@ Paid sources need a key from the service. Add them with **API keys** in the main
 | DeHashed | Full breach records by email, username, domain or phone | [dehashed.com](https://app.dehashed.com/) |
 | LeakCheck | Breach records and infostealer logs by email, username or phone | [leakcheck.io](https://leakcheck.io/) |
 
+**API keys** also holds the keys for other menus: Twilio's Account SID and Auth Token (**Phone number** → current carrier and line type, [console.twilio.com](https://console.twilio.com/)) and Telegram's API ID and hash.
+
 ## tb-darkweb
 
 | Option | What it does |

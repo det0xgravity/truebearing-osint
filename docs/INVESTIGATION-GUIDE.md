@@ -261,9 +261,16 @@ Profiles change and posts get deleted. When you find something relevant, capture
 
 📷 *map.html with the last-seen place, a photo GPS point and AI estimates.*
 
-### 4.8 Country records
+### 4.8 Country records and phone numbers
 
 **Country search** → the country → the kind of search (people, business, phone, vehicle, court…). The links and your query are saved to the case; the search pages open in the browser.
+
+For a phone number, start with **Phone number** → **Analyse a number and open searches**. It tells you, without looking anything up, whether the number is valid, its country and area, its line type and the carrier its range was first given to. Then it opens searches for the number written every way people write it. Read the type first: a **VoIP** or **personal** number can be a throwaway, and a number in a **fictional** range (a drama or 555-01XX number) is a test or a made-up example, not a lead. Then, as the case needs:
+
+- **Telegram account for a number** (research account): a name, username and photo when the owner lets anyone find them by number. A miss proves nothing.
+- **Current carrier and line type** (Twilio key, paid): whether the number is a mobile, on which network today, and whether it has been ported. For a US number, also the caller name on record, which the carrier or the owner set: confirm it elsewhere.
+- **WhatsApp**: the `wa.me` link opens a chat with the number. Whether a profile name or photo shows depends on the owner's privacy settings, and checking it in the app uses your research account's phone: do it only there.
+- **Find phone numbers in files**, for a chat export, a document or captured pages: every number in them, counted, into `numbers.csv` and the case's `Selectors.md`.
 
 ### 4.9 Breach data (only if your basis covers it)
 

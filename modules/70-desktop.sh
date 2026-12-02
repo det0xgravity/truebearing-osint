@@ -9,6 +9,7 @@ tb_register desktop "Menu launchers (app menu, GNOME dock, macOS app) and the gu
 TB_LAUNCHERS="truebearing|True Bearing|system-search|All True Bearing OSINT menus
 tb-missing|Missing Person|system-users|Subject profile, timeline from last seen, findings (CTF flags) with evidence
 tb-username|Username & Email|avatar-default|Find accounts by username or email
+tb-phone|Phone Number|call-start|Phone-number analysis, searches in every format, carrier, Telegram, numbers in files
 tb-telegram|Telegram|internet-chat|Collect public Telegram channels: posts, metadata, forward networks
 tb-domain|Domain Recon|network-workgroup|Subdomains, DNS, crawling, archives, lookalikes
 tb-media|Media Download|video-x-generic|Collect video, images, galleries and streams

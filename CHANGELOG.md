@@ -4,6 +4,38 @@ All notable changes to this project are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and the project uses
 [Semantic Versioning](https://semver.org/).
 
+## [0.42.0] - 2026-12-02
+
+### Added
+- **Phone number menu** (`tb-phone`, main menu → Phone number), with its
+  engine `tb_phone` in the core venv (libphonenumber):
+  - **Analyse a number** offline: validity, country, area, the carrier the
+    range was first allocated to, line type with what it means (VoIP,
+    premium rate, personal number…), time zone and local time, and a flag
+    for numbers reserved for fiction (Ofcom drama ranges, 555-01XX). The
+    number is written every common way (`formats.txt`), and searches open
+    for those forms: Google (spam reports, social media, documents, pastes,
+    adverts), Bing, DuckDuckGo, Yandex, WhatsApp, Telegram and the
+    directories in the number's country pack.
+  - **Current carrier and line type** from Twilio Lookup (new keys
+    `TWILIO_ACCOUNT_SID`, `TWILIO_AUTH_TOKEN` in API keys; billed per
+    lookup), with the caller name (CNAM) for US numbers.
+  - **Telegram account for a number** with the research account
+    (`tb_telegram phone`): the number is added as a contact, the profile is
+    read, and the contact is removed.
+  - **Find phone numbers in files**: every number in text, HTML (including
+    `tel:` links), CSV, JSON, email and PDF files, counted, into
+    `numbers.csv`; the files are kept with the results.
+  - **Breach data for a number**, normalised to international form first.
+- Phone results feed the case's `Selectors.md` (the number searched and the
+  numbers found in files), with the new menus as next steps.
+
+### Changed
+- The `countries` module also installs the `tb_phone` engine.
+- PhoneInfoga and ignorant were considered and left out: PhoneInfoga is
+  unmaintained, and its useful scanners (libphonenumber, search dorks) are
+  covered above; ignorant hasn't been updated in years.
+
 ## [0.41.3] - 2026-10-29
 
 ### Fixed

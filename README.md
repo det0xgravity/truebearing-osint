@@ -26,10 +26,11 @@ Most OSINT build scripts are a long list of commands that break silently when on
 
 | | |
 |---|---|
-| **Menus** | The `truebearing` main menu and a menu per task (usernames, Telegram, domains, media, page capture, images, video, geolocation, face comparison, page monitoring, the case map, translation, countries, breach data, the dark web, evidence, notes). Dialogs use zenity on Linux and native dialogs on macOS. See the [menu list](#using-it). |
+| **Menus** | The `truebearing` main menu and a menu per task (usernames, phone numbers, Telegram, domains, media, page capture, images, video, geolocation, face comparison, page monitoring, the case map, translation, countries, breach data, the dark web, evidence, notes). Dialogs use zenity on Linux and native dialogs on macOS. See the [menu list](#using-it). |
 | **Cases & audit trail** | Each case has an intake record (reference, authority, lawful basis, scope, review date; changes are logged), hash-chained contemporaneous notes, and a checked close that lists anything unfinished. Results are saved under `~/TrueBearing/Cases/<case>/` (private: only your account can read it), and every action is logged to that case's `audit.log`. |
 | **Notes, findings & report** | The Cases folder is an [Obsidian](https://obsidian.md) vault: a dashboard per case, a note per result, findings with source and information grades, selectors, accounts, a link chart, a chronology and a handover page. A supervisor review fingerprints the findings and summary, and each report version (Word) is built from the reportable findings with every exhibit re-checked. |
 | **Guides** | A step-by-step [investigation guide](docs/INVESTIGATION-GUIDE.md) with a quick start checklist and worked examples, and every manual, as offline pages on the VM's desktop. |
+| **Phone numbers** | `tb-phone`: offline analysis of any number (validity, country, area, original carrier, line type, time zone, fictional ranges), the number written every common way with search-engine, WhatsApp, Telegram and country-directory searches, the Telegram account a number belongs to, the current carrier and US caller name (Twilio, with your key), breach lookups, and every phone number in a set of files. |
 | **Countries** | `tb-country`: people, business, phone, property, courts, financial/regulatory, political and transport searches tailored to each country's public records: Canada, the US, UK, Ireland, Australia, New Zealand, Germany, France, the Netherlands, Spain, Italy, Singapore, Malaysia, the Philippines, Thailand, Indonesia and Vietnam, plus an International pack (sanctions, leaks, vessels, aircraft, crypto). Phone analysis for every country, and 250+ curated registry bookmarks. Adding a country is one JSON file. |
 | **Browsers** | Firefox, Brave, Tor Browser and Mullvad Browser. OSINT extensions and a managed bookmarks folder are delivered through **browser policy**, so they apply to every profile and every clone. |
 | **Evidence** | Every result folder is sealed with a SHA-256 manifest and provenance (UTC time, operator, tool versions); `audit.log` is hash-chained so edits show; `tb-evidence` records numbered exhibits (optional OpenTimestamps proof), verifies folders and the log, and exports a case with a checksum. |
@@ -106,6 +107,7 @@ Full details: [docs/MODULES.md](docs/MODULES.md).
 truebearing                # main menu
 ├── Missing person       # tb-missing
 ├── Username & email     # tb-username
+├── Phone number         # tb-phone
 ├── Telegram             # tb-telegram
 ├── Domain & infrastructure  # tb-domain
 ├── Media download       # tb-media

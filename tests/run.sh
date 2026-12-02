@@ -574,6 +574,55 @@ PATH="$G:$PATH" menu tb-telegram "Log in for searches"
 check "login refused until API keys are set" "grep -q 'API ID and API hash' '$W/out.txt' && ! grep -q 'tb_telegram login' '$W/out.txt'"
 check "Telegram results in the case" "ls -d '$CASE'/telegram/lookup-durov_* >/dev/null"
 
+section "Phone numbers"
+# libphonenumber isn't in the system Python: CI makes a venv and sets TB_PHONE_PY
+PHPY=""
+for p in "${TB_PHONE_PY:-}" python3; do [ -n "$p" ] && "$p" -c 'import phonenumbers' 2>/dev/null && { PHPY="$p"; break; }; done
+if [ -z "$PHPY" ]; then
+  echo "  skip  phonenumbers isn't installed (set TB_PHONE_PY to a Python that has it)"
+else
+  printf '#!/bin/sh\nexec "%s" "%s/lib/tb_phone.py" "$@"\n' "$PHPY" "$R" > "$H/bin/tb_phone"; chmod +x "$H/bin/tb_phone"
+  mkdir -p "$W/ph" && cd "$W/ph" || exit 1
+  tb_phone analyse "020 7946 0000" GB > "$W/ph.txt"
+  check "a number is analysed offline: country, area, line type" \
+    "grep -q 'Country: *GB' '$W/ph.txt' && grep -q 'Area: *London' '$W/ph.txt' && grep -q 'FIXED_LINE' '$W/ph.txt'"
+  check "drama and 555-01XX numbers are flagged as fictional" \
+    "grep -q 'Ofcom drama number' '$W/ph.txt' && (mkdir -p '$W/ph2' && cd '$W/ph2' && tb_phone analyse '+1 613 555 0142') | grep -q '555-01XX'"
+  check "the number is written every common way" \
+    "grep -qx '+442079460000' formats.txt && grep -qx '020 7946 0000' formats.txt && grep -qx '020-7946-0000' formats.txt && grep -qx '00442079460000' formats.txt"
+  check "searches cover the engines, WhatsApp and Telegram" \
+    "grep -q 'bing.com' links.txt && grep -qx 'https://wa.me/442079460000' links.txt && grep -qx 'https://t.me/+442079460000' links.txt"
+  check "and the directories in the number's country pack" "grep -q '\"label\": \"Canada pack: Phone number\"' '$W/ph2/phone.json'"
+  check "national numbers are normalised with their country" "[ \"\$(tb_phone e164 '(613) 555-0142' CA)\" = +16135550142 ]"
+  check "text that isn't a number is refused" "! tb_phone e164 'call me' GB > /dev/null"
+  printf 'Ring 07911 123456 or 07911-123456. Fax +1 (613) 555-0142. Order #12345678.\n' > "$W/ph-notes.txt"
+  printf '<p>Shop</p><a href="tel:+33612345678">call</a>' > "$W/ph-page.html"
+  tb_phone extract GB "$W/ph-notes.txt" "$W/ph-page.html" > /dev/null
+  check "numbers are found in text and pages, counted and deduplicated" \
+    "grep -q '^+447911123456,.*,2,' numbers.csv && grep -q '^+33612345678,' numbers.csv && grep -q '^+16135550142,' numbers.csv && [ \"\$(wc -l < numbers.csv)\" -eq 4 ]"
+  cd "$R" || exit 1
+  PC="$W/data/Cases/phone-case"; mkdir -p "$PC"; echo '{"status":"open"}' > "$PC/case.json"
+  printf 'phone-case\n' > "$XDG_CONFIG_HOME/truebearing/active_case"
+  menu tb-phone "Analyse" "020 7946 0000" "GB" "y"
+  pd=$(ls -td "$PC"/phone/* 2>/dev/null | head -1)
+  check "the menu saves the analysis to the case, named by the E.164 number, and sealed" \
+    "case '$pd' in *_442079460000_*) ;; *) false ;; esac && [ -f '$pd/phone.json' ] && [ -f '$pd/manifest.sha256' ]"
+  check "the searches open, and the audit log records the analysis" \
+    "grep -q '\[ui_open\] https://wa.me/442079460000' '$W/out.txt' && grep -q 'tb_phone analyse +442079460000' '$PC/audit.log'"
+  menu tb-phone "Current carrier"
+  check "the paid carrier lookup explains the Twilio keys and doesn't run without them" \
+    "grep -q 'Account SID' '$W/out.txt' && ! grep -q 'tb_phone lookup' '$PC/audit.log'"
+  PATH="$G:$PATH" menu tb-phone "Telegram account" "+44 7911 123456" "y"
+  check "the Telegram check gets the number in international format" "grep -q 'tb_telegram phone +447911123456' '$W/out.txt'"
+  menu tb-phone "Find phone numbers" "$W/ph-notes.txt" "GB"
+  check "numbers in files: the files are kept with the results" \
+    "d=\$(ls -td '$PC'/phone-extract/* | head -1) && [ -f \"\$d/sources/ph-notes.txt\" ] && grep -q '^+447911123456,' \"\$d/numbers.csv\""
+  python3 "$R/lib/tb_vault.py" refresh "$PC" > /dev/null
+  check "searched and found numbers go to Selectors, with phone pivots" \
+    "grep -q '+442079460000' '$PC/Selectors.md' && grep -q '+16135550142' '$PC/Selectors.md' && grep -q 'Phone number → Telegram account' '$PC/Selectors.md'"
+  printf 'general\n' > "$XDG_CONFIG_HOME/truebearing/active_case"
+fi
+
 section "Installer module selection"
 I="$W/inst"; mkdir -p "$I/modules" "$I/bin" "$I/home"
 cp "$R/install.sh" "$I/" && cp -R "$R/lib" "$I/"

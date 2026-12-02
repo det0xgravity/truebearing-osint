@@ -1,0 +1,119 @@
+#!/usr/bin/env bash
+# tb-phone — phone-number research: offline analysis (validity, country, area,
+# original carrier, line type, time zone, fictional ranges), the number written
+# every common way with search-engine, messaging and country-pack searches, the
+# current carrier from Twilio (paid key), the Telegram account a number belongs
+# to (research account), breach lookups, and every phone number in a set of files.
+# shellcheck source=../lib/ui.sh
+. "${TB_HOME:-$HOME/.local/share/truebearing}/lib/ui.sh"
+
+need_engine() {
+  tb_cmd tb_phone && return 0
+  ui_error "Phone analysis isn't installed. Run: ./install.sh --only countries"
+  exit 1
+}
+
+# region: the country a number written without +code belongs to (remembered)
+region_for() {
+  local r
+  case "$1" in +*) printf '%s\n' "-"; return 0 ;; esac
+  r=$(cat "$TB_CONF/last_phone_region" 2>/dev/null)
+  [ -n "$r" ] || r=$(cat "$TB_CONF/last_country" 2>/dev/null)
+  [ "$r" = INT ] && r=""
+  r=$(ui_entry "Which country is this number from? Two-letter code (GB, US, CA, AU, DE…), or add +code to the number:" "$r") || return 1
+  r=$(tb_upper "$r" | tr -cd 'A-Z')
+  [ ${#r} -eq 2 ] || { ui_error "Use a two-letter country code, e.g. GB."; return 1; }
+  mkdir -p "$TB_CONF" && printf '%s\n' "$r" > "$TB_CONF/last_phone_region"
+  printf '%s\n' "$r"
+}
+
+# ask_number: asks for a number (and its country, when written without +code)
+# and prints it in E.164, the form every engine and result folder uses
+ask_number() {
+  local n r e
+  n=$(ui_entry "Phone number (any format):") || return 1
+  r=$(region_for "$n") || return 1
+  e=$(tb_phone e164 "$n" "$r") || { ui_error "$e"; return 1; }
+  printf '%s\n' "$e"
+}
+
+choice=$(ui_list "Phone number" \
+  "Analyse a number and open searches (offline analysis)" \
+  "Current carrier and line type (Twilio, paid key)" \
+  "Telegram account for a number (research account login)" \
+  "Find phone numbers in files (documents, chat exports, pages)" \
+  "Breach data for a number (paid keys: LeakCheck, DeHashed, Intelligence X)") || exit 0
+
+case "$choice" in
+Analyse*)
+  need_engine
+  e164=$(ask_number) || exit 0
+  out=$(tb_outdir phone "$e164")
+  tb_run "$out" tb_phone analyse "$e164"
+  [ -f "$out/links.txt" ] || { tb_finish "$out"; exit 1; }
+  urls=()
+  while IFS= read -r u; do [ -n "$u" ] && urls+=("$u"); done < "$out/links.txt"
+  ui_clip "$e164"
+  if ui_question "Open ${#urls[@]} searches in your browser? (search engines, WhatsApp, Telegram and the country's directories)
+
+$e164 is on your clipboard. Every way of writing it is in formats.txt."; then
+    tb_audit tb-phone "$e164" "${#urls[@]} searches opened in browser"
+    ui_open ${urls[@]+"${urls[@]}"}
+  fi
+  tb_finish "$out" ;;
+
+"Current carrier"*)
+  need_engine
+  if [ -z "$(tb_key_get TWILIO_ACCOUNT_SID)" ] || [ -z "$(tb_key_get TWILIO_AUTH_TOKEN)" ]; then
+    ui_info "This needs a Twilio account: add its Account SID and Auth Token under main menu → API keys (from console.twilio.com).
+
+Twilio asks the mobile network, so it gives the carrier the number is on today (it follows porting), the line type (mobile, landline, VoIP, …) and, for US numbers, the caller name on record. Each lookup is billed by Twilio (about one US cent)."
+    exit 0
+  fi
+  e164=$(ask_number) || exit 0
+  ui_question "Twilio bills each lookup (about one US cent, two for US numbers with the caller name). Look up $e164?" || exit 0
+  out=$(tb_outdir phone "$e164")
+  tb_run "$out" tb_phone lookup "$e164"
+  tb_finish "$out" ;;
+
+"Telegram account"*)
+  need_engine
+  tb_cmd tb_telegram || { ui_error "The Telegram engine isn't installed. Run: ./install.sh --only social"; exit 1; }
+  e164=$(ask_number) || exit 0
+  ui_question "The number is added to the research account's contacts for a moment, then removed. The owner isn't notified. Telegram limits how many numbers an account can check, so check the ones that matter.
+
+Check $e164?" || exit 0
+  out=$(tb_outdir phone "$e164")
+  tb_run "$out" tb_telegram phone "$e164"
+  tb_finish "$out" ;;
+
+"Find phone numbers"*)
+  need_engine
+  files=$(ui_files "Choose the files to search (text, HTML, CSV, JSON, email, PDF)") || exit 0
+  [ -n "$files" ] || exit 0
+  r=$(cat "$TB_CONF/last_phone_region" 2>/dev/null)
+  r=$(TB_ALLOW_EMPTY=1 ui_entry "Country for numbers written without +code (GB, US, AU…), or leave empty to find only numbers with +code:" "$r") || exit 0
+  r=$(tb_upper "$r" | tr -cd 'A-Z'); [ -n "$r" ] || r="-"
+  if [ "$r" != "-" ]; then mkdir -p "$TB_CONF" && printf '%s\n' "$r" > "$TB_CONF/last_phone_region"; fi
+  first=$(printf '%s\n' "$files" | head -n 1)
+  out=$(tb_outdir phone-extract "$(basename "$first")")
+  # The files searched are part of the record: keep copies with the results
+  mkdir -p "$out/sources"; srcs=()
+  while IFS= read -r f; do
+    [ -f "$f" ] || continue
+    cp "$f" "$out/sources/" && srcs+=("sources/$(basename "$f")")
+  done <<EOF
+$files
+EOF
+  [ ${#srcs[@]} -gt 0 ] || { ui_error "None of those are files."; exit 1; }
+  tb_run "$out" tb_phone extract "$r" "${srcs[@]}"
+  tb_finish "$out" ;;
+
+"Breach data"*)
+  need_engine
+  e164=$(ask_number) || exit 0
+  out=$(tb_outdir breach "$e164")
+  tb_run "$out" tb_breach phone "$e164"
+  chmod 600 "$out/console.log" 2>/dev/null     # may echo masked records; keep it private
+  tb_finish "$out" ;;
+esac

@@ -46,7 +46,7 @@ else
   skip "installer summary" "no install log at $LOG"
 fi
 check "health check runs and writes a report" "tb_doctor '$W/doctor.txt' >/dev/null; grep -q '== Tools' '$W/doctor.txt'"
-check "every menu tool is installed" "for t in truebearing tb-missing tb-username tb-telegram tb-domain tb-media tb-archive tb-metadata tb-image tb-video tb-geo tb-face tb-watch tb-map tb-translate tb-notes tb-country tb-breach tb-darkweb tb-evidence tb-case tb-keys tb-guides tb-lan; do [ -x '$TB_HOME/bin/'\$t ] || { echo missing \$t; exit 1; }; done"
+check "every menu tool is installed" "for t in truebearing tb-missing tb-username tb-phone tb-telegram tb-domain tb-media tb-archive tb-metadata tb-image tb-video tb-geo tb-face tb-watch tb-map tb-translate tb-notes tb-country tb-breach tb-darkweb tb-evidence tb-case tb-keys tb-guides tb-lan; do [ -x '$TB_HOME/bin/'\$t ] || { echo missing \$t; exit 1; }; done"
 
 check "the guides are built and linked on the desktop" "[ -f '$REAL_DATA/Guides/INVESTIGATION-GUIDE.html' ] && ls -d \"\$HOME/Desktop/True Bearing guides\" \"\$(xdg-user-dir DESKTOP 2>/dev/null)/True Bearing guides\" 2>/dev/null | grep -q ."
 
@@ -67,6 +67,9 @@ menu tb-missing "Missing-persons" "United States" "<default>" "yes"
 check "missing-persons search pre-filled from the profile" "grep -q 'charleyproject.org/?s=Jane+Doe' '$W/out.txt'"
 menu tb-country "Canada" "Phone number" "+1 613 555 0123"
 check "country search saved its links to the case" "grep -rq 'http' '$CASE'/canada/*/links.txt"
+menu tb-phone "Analyse" "+1 613 555 0123" "yes"
+check "phone analysis in the core venv (libphonenumber), saved to the case" \
+  "grep -q '\"area\": \"Ontario\"' '$CASE'/phone/*/phone.json && grep -q 'wa.me/16135550123' '$CASE'/phone/*/links.txt"
 
 section "Images, metadata and the case map"
 mkdir -p "$W/photos"

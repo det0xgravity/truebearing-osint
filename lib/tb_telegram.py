@@ -11,6 +11,8 @@ With a research account (Telegram API via Telethon; run `login` once):
   messages CHAT TERM [LIMIT]        messages in a channel or group matching TERM ("" = latest)
   members GROUP [LIMIT]             members of a group you can see the member list of
   user NAME                         a user's public profile and current photo
+  phone NUMBER                      the account a phone number belongs to, if its owner
+                                    lets anyone find them by number
 
 Results are written to the current folder. The API ID and hash come from
 ~/.config/truebearing/keys.env (TELEGRAM_API_ID, TELEGRAM_API_HASH); the login
@@ -286,19 +288,10 @@ def cmd_members(group, limit="10000"):
     return 0
 
 
-def cmd_user(name):
-    from telethon.errors import FloodWaitError
+def profile(c, u):
+    """A user's public profile and current photo, saved to user.json and printed."""
     from telethon.tl.functions.users import GetFullUserRequest
-    c = connected()
-    try:
-        u = c.get_entity(clean_name(name))
-        full = c(GetFullUserRequest(u))
-    except FloodWaitError as exc:
-        return flood(exc)
-    except (ValueError, TypeError) as exc:
-        print(f"Couldn't find that user: {exc}")
-        return 1
-    fu = full.full_user
+    fu = c(GetFullUserRequest(u)).full_user
     info = {**describe(u), "first_name": u.first_name or "", "last_name": u.last_name or "",
             "usernames": [x.username for x in (getattr(u, "usernames", None) or [])] or [u.username or ""],
             "phone": u.phone or "", "bot": u.bot, "premium": bool(getattr(u, "premium", False)),
@@ -311,6 +304,58 @@ def cmd_user(name):
     for k in ("type", "id", "title", "usernames", "bio", "phone", "premium", "common_chats", "birthday", "profile_photo"):
         if info.get(k) not in ("", None, [], [""]):
             print(f"{k:>14}: {info[k]}")
+    return info
+
+
+def cmd_user(name):
+    from telethon.errors import FloodWaitError
+    c = connected()
+    try:
+        profile(c, c.get_entity(clean_name(name)))
+    except FloodWaitError as exc:
+        return flood(exc)
+    except (ValueError, TypeError) as exc:
+        print(f"Couldn't find that user: {exc}")
+        return 1
+    c.disconnect()
+    return 0
+
+
+def cmd_phone(number):
+    """Which account, if any, a phone number belongs to: added as a contact of the
+    research account for a moment, then removed. Owners who let only their contacts
+    find them by number don't show up, so "not found" doesn't mean "not on Telegram"."""
+    import random
+    from telethon.errors import FloodWaitError
+    from telethon.tl.functions.contacts import DeleteContactsRequest, GetContactsRequest, ImportContactsRequest
+    from telethon.tl.types import InputPhoneContact
+    number = "+" + re.sub(r"\D", "", number)
+    if not 8 <= len(number) - 1 <= 15:
+        print("Give the number in international format, e.g. +44 7911 123456.")
+        return 1
+    c = connected()
+    try:
+        saved = {u.id for u in getattr(c(GetContactsRequest(hash=0)), "users", [])}   # left alone afterwards
+        r = c(ImportContactsRequest([InputPhoneContact(client_id=random.randrange(1, 2 ** 62), phone=number,
+                                                       first_name="tb-check", last_name="")]))
+        users = list(r.users)
+        try:
+            if users:
+                profile(c, users[0])
+                print(f"{number} is the Telegram account above (searchable by phone number).")
+            else:
+                info = {"phone_checked": number, "found": False, "checked_utc": now()}
+                save_json("user.json", info)
+                print(f"No Telegram account lets {number} find it. The number may still be on Telegram: "
+                      "most people let only their contacts find them by number.")
+        finally:
+            added = [u for u in users if u.id not in saved]
+            if added:
+                c(DeleteContactsRequest(id=added))
+    except FloodWaitError as exc:
+        return flood(exc)
+    if r.retry_contacts:
+        print("Telegram limits how many numbers an account can check: try again later.")
     c.disconnect()
     return 0
 
@@ -318,7 +363,7 @@ def cmd_user(name):
 def main(argv):
     cmds = {"lookup": (cmd_lookup, 1, 1), "preview-search": (cmd_preview_search, 2, 2), "login": (cmd_login, 0, 0),
             "search": (cmd_search, 1, 1), "messages": (cmd_messages, 2, 3), "members": (cmd_members, 1, 2),
-            "user": (cmd_user, 1, 1)}
+            "user": (cmd_user, 1, 1), "phone": (cmd_phone, 1, 1)}
     if len(argv) < 2 or argv[1] not in cmds or not cmds[argv[1]][1] <= len(argv) - 2 <= cmds[argv[1]][2]:
         print(__doc__)
         return 2

@@ -16,6 +16,8 @@ There are 17 countries plus an International pack, with 144 search types and 268
 
 **Phone numbers** are analysed with Google's libphonenumber for every country: validity, region, original carrier and line type. They're then searched in all the common formats (`613-555-0142`, `(613) 555-0142`, `+1 613-555-0142`, …). The carrier shown is the *original* carrier for that number block, and numbers can be ported, so treat it as a lead. In the International pack, include the country code (`+44 …`).
 
+For more on one number (searches in every format, WhatsApp and Telegram, the current carrier, numbers in files), use the **Phone number** menu (`tb-phone`, see [MENUS.md](MENUS.md#tb-phone)): it also opens the directories of the number's country pack.
+
 `tb-canada` still works; it opens the Canada pack directly.
 
 ## Countries

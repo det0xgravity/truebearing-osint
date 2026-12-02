@@ -36,6 +36,7 @@ mod_core() {
   install -m 644 "$TB_REPO/lib/ui.sh" "$TB_HOME/lib/ui.sh"
   install -m 644 "$TB_REPO/lib/gen_policies.py" "$TB_HOME/lib/gen_policies.py"
   install -m 644 "$TB_REPO/lib/tb_country.py" "$TB_HOME/lib/tb_country.py"
+  install -m 644 "$TB_REPO/lib/tb_phone.py" "$TB_HOME/lib/tb_phone.py"
   # Engines run as commands, so audit.log shows "tb_breach email …"
   install -m 755 "$TB_REPO/lib/tb_breach.py" "$TB_BIN/tb_breach"
   install -m 755 "$TB_REPO/lib/tb_darkweb.py" "$TB_BIN/tb_darkweb"
