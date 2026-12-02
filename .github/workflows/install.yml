@@ -24,7 +24,7 @@ jobs:
           DEBIAN_FRONTEND=noninteractive apt-get install -y -q sudo git ca-certificates curl python3
           useradd -m -s /bin/bash ns
           echo 'ns ALL=(ALL) NOPASSWD:ALL' > /etc/sudoers.d/ns
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - name: Install (core, username, countries)
         run: |
           chown -R ns: "$GITHUB_WORKSPACE"

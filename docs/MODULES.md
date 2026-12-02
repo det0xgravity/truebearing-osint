@@ -22,7 +22,7 @@ System packages (git, curl, jq, Python, pipx, Go, whois, dig, zenity, clipboard 
 
 | Tool | Command | Purpose |
 |---|---|---|
-| True Bearing's Telegram engine ([Telethon](https://github.com/LonamiWebs/Telethon), private venv) | `tb_telegram` | Lookups and channel-preview search without a login; with a research account, Telegram search, message search, group members and user profiles |
+| True Bearing's Telegram engine ([Telethon](https://codeberg.org/Lonami/Telethon), private venv) | `tb_telegram` | Lookups and channel-preview search without a login; with a research account, Telegram search, message search, group members and user profiles |
 | [telegram-tracker](https://github.com/estebanpdl/telegram-tracker) | `tgtracker` | Channel collection: posts, metadata, forward networks (its own Python 3.14 through uv) |
 
 ## domain
@@ -65,8 +65,8 @@ System packages (git, curl, jq, Python, pipx, Go, whois, dig, zenity, clipboard 
 | [SpiderFoot](https://github.com/smicallef/spiderfoot) | `spiderfoot` | Automated multi-source recon (`spiderfoot -l 127.0.0.1:5001` for the web UI). Unmaintained since 2023, so True Bearing installs it with newer dependencies than it asks for |
 | [recon-ng](https://github.com/lanmaster53/recon-ng) | `recon-ng` | Modular recon framework |
 | [changedetection.io](https://github.com/dgtlmoon/changedetection.io) | `changedetection.io` | Watch pages for changes (`changedetection.io -d ~/TrueBearing/changedetection -p 5000`) |
-| [search-that-hash](https://github.com/HashPals/Search-That-Hash) | `sth` | Look up hashes in public databases |
-| [name-that-hash](https://github.com/HashPals/Name-That-Hash) | `nth` | Identify hash types |
+| [search-that-hash](https://github.com/Jayy001/Search-That-Hash) | `sth` | Look up hashes in public databases |
+| [name-that-hash](https://github.com/bee-san/Name-That-Hash) | `nth` | Identify hash types |
 
 ## geo
 
@@ -89,10 +89,10 @@ OpenCV (private venv) with the OpenCV Zoo [YuNet](https://github.com/opencv/open
 |---|---|
 | Firefox / Firefox ESR | Main investigation browser, with OSINT extensions and bookmarks by policy |
 | [Brave](https://brave.com) | Chromium-based alternative, with bookmarks by policy |
-| [Tor Browser](https://www.torproject.org) | Anonymity and .onion access (Flatpak launcher on x86_64 Linux; signature-verified download from the Tor Project on arm64 Linux, currently the alpha) |
-| [Mullvad Browser](https://mullvad.net/browser) | Tor Browser's anti-fingerprinting without the Tor network (skipped on arm64 Linux) |
+| [Tor Browser](https://www.torproject.org) | Anonymity and .onion access (Flatpak launcher on x86_64 Linux; signature-verified download from the Tor Project on arm64 Linux) |
+| [Mullvad Browser](https://mullvad.net/browser) | Tor Browser's anti-fingerprinting without the Tor network (Flatpak on Linux, x86_64 and arm64) |
 
-On arm64 Linux, such as a VM on Apple Silicon, Mullvad Browser isn't installed because it has no arm64 build, and Tor Browser comes from the Tor Project's alpha channel until stable supports arm64. See [INSTALL.md](INSTALL.md#running-in-a-vm-on-apple-silicon).
+On arm64 Linux, such as a VM on Apple Silicon, Tor Browser comes from the Tor Project's stable channel, signature-checked. See [INSTALL.md](INSTALL.md#running-in-a-vm-on-apple-silicon).
 
 **Extensions** (Firefox, from `config/firefox-extensions.txt`): uBlock Origin, Multi-Account Containers, SingleFile, KeePassXC-Browser, Search by Image, Wayback Machine, Mitaka, Shodan, User-Agent Switcher and Manager.
 
@@ -153,7 +153,7 @@ All of it is cloned from the official repositories and updated by `tb-update`. Y
 | Tool | Purpose |
 |---|---|
 | [KeePassXC](https://keepassxc.org) | Store sock-puppet credentials inside the workstation |
-| [Flameshot](https://flameshot.org) | Annotated screenshots. Starts at login as a tray icon (click it to capture); Print Screen or Super+Shift+S (Cmd+Shift+S on a Mac keyboard) captures directly on GNOME |
+| [Flameshot](https://flameshot.org) | Annotated screenshots. Starts at login as a tray icon (click it to capture); Print Screen or Super+Shift+S (Cmd+Shift+S on a Mac keyboard) captures directly on GNOME. Linux only: Homebrew no longer installs it, so on macOS use the built-in Screenshot app (Cmd+Shift+5) |
 | [OBS Studio](https://obsproject.com) | Screen recording (Flatpak; Debian's package on arm64 Linux) |
 
 ## messaging

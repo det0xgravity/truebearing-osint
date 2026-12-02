@@ -108,16 +108,23 @@ Still untested: Proxmox/Kasm, Kali, Parrot, macOS. See CHANGELOG.md.
    a real domain (Oct 2026, v5.1.3) stored only the seed name. Check whether
    that's expected without `datasources.yaml` keys before relying on it. The
    engine listens on `:4000` on all interfaces and ignores `-dir` for storage.
-2. **arm64 Tor Browser is the alpha.** `tb_tor_browser_tarball` switches to
-   stable by itself once the release channel has `linux-aarch64`; then update
-   the "alpha" notes in `docs/`. Mullvad Browser still has no arm64 Linux build.
-   The signature check passes in the arm64 e2e containers (Oct 2026); still
-   confirm "signature-verified" in the arm64 VM's install log.
-3. **Bookmarks to check by hand.** `tb-linkcheck` can't verify sites that block
-   scripts (403), including many in the country packs. Government sites in
+2. **arm64 browsers went stable (Dec 2026).** Tor Browser 16.0.3's release
+   channel has `linux-aarch64`, so `tb_tor_browser_tarball` installs stable and
+   replaces the old alpha installs; Flathub builds Mullvad Browser (and the Tor
+   Browser launcher) for aarch64 too, and Mullvad is now installed on arm64.
+   Confirm in the arm64 VM: "Tor Browser 16.x (release) installed and
+   signature-verified" and Mullvad Browser starting. Signal still has no
+   official arm64 Linux build (checked Dec 2026).
+3. **Bookmarks to check by hand.** `tb-linkcheck` can't verify sites that
+   block scripts (403), including many in the country packs. Last full run
+   2026-12-02 (487 links): every "dead" host except the old UK MPU site still
+   resolves in DNS, so those are connection blocks, not removed sites. Government sites in
    Australia, Indonesia, Thailand and Vietnam also drop connections from abroad
    (curl 000); their URLs were confirmed by search in Oct 2026, not by loading.
-4. **Pinned workarounds to revisit.** theHarvester is pinned to 4.11.1 on
+4. **Pinned workarounds to revisit** (all still needed on 2026-12-02:
+   theHarvester's main needs Python 3.14 and 4.11.1 is its latest release,
+   GHunt 2.3.4 and ShadowFinder 0.7.1 still cap Pillow and cartopy, SpiderFoot
+   has had no commits since Nov 2023). theHarvester is pinned to 4.11.1 on
    Python < 3.14 (`modules/20-domain.sh`); drop the pin once supported distros
    ship 3.14. SpiderFoot is unmaintained (last commit Nov 2023) and installed
    with lifted version caps (`modules/40-frameworks.sh`); if it breaks, look for

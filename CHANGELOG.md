@@ -4,6 +4,27 @@ All notable changes to this project are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and the project uses
 [Semantic Versioning](https://semver.org/).
 
+## [0.42.1] - 2026-12-02
+
+### Changed
+- **Tor Browser on arm64 is now the stable release**: the Tor Project's
+  stable channel has had arm64 Linux builds since 16.0. The next update
+  replaces an alpha install with stable (Tor Browser's settings start fresh).
+- **Mullvad Browser is installed on arm64 Linux** too: Flathub builds it for
+  aarch64 since 16.0.
+- GitHub Actions: `actions/checkout` and `actions/upload-artifact` v4 → v7
+  (Node.js 24).
+
+### Fixed
+- **The extras module failed on macOS**: Homebrew disabled the Flameshot cask
+  (it fails Gatekeeper). It's no longer installed there; use macOS's
+  Screenshot app (Cmd+Shift+5).
+- **UK Missing Persons Unit links were dead** (`missingpersons.police.uk` no
+  longer exists): the GB pack now opens the National Crime Agency's case
+  search.
+- Links to projects that moved: Telethon (now on Codeberg), name-that-hash
+  and search-that-hash (new GitHub owners).
+
 ## [0.42.0] - 2026-12-02
 
 ### Added

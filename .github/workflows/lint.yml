@@ -8,7 +8,7 @@ jobs:
   lint:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
 
       - name: Install shellcheck
         run: sudo apt-get update -q && sudo apt-get install -y -q shellcheck
@@ -43,7 +43,7 @@ jobs:
         os: [ubuntu-latest, macos-latest]
     runs-on: ${{ matrix.os }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - name: pandoc (for the guides test)
         run: if command -v apt-get >/dev/null; then sudo apt-get update -q && sudo apt-get install -y -q pandoc nftables age gnupg; else brew install pandoc age gnupg; fi
       - name: libphonenumber (for the phone tests)

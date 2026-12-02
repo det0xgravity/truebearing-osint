@@ -104,8 +104,8 @@ ClamAV's signatures haven't downloaded yet (about 200 MB, in the background afte
 **Something on my network stopped working after an update (NAS, printer, file share, local apt mirror)**
 LAN isolation (`tb-lan`) is on: since v0.38.0 it's turned on in VMs, and it blocks connections from the VM to private networks. Check with `tb-lan status`. Allow what you need with `tb-lan allow 192.168.1.20` (an address or a network such as `192.168.1.0/24`), or turn it off with `tb-lan off`; updates won't turn it back on. Connections made **to** the VM (RDP from Kasm, SSH) aren't affected.
 
-**No Mullvad Browser in an arm64 VM, and Tor Browser says "alpha"**
-That's expected. Mullvad Browser has no arm64 Linux build, and Tor Browser's only arm64 Linux builds are alphas for now. True Bearing switches to stable automatically once one exists. See [BREACH-DARKWEB.md](BREACH-DARKWEB.md#tor-browser-on-arm64-vms-on-apple-silicon).
+**No Mullvad Browser in an arm64 VM, or Tor Browser says "alpha"**
+Both had no stable arm64 Linux builds before 16.0. Run `tb-update`: it installs Mullvad Browser and replaces the Tor Browser alpha with stable (Tor Browser's settings start fresh). See [BREACH-DARKWEB.md](BREACH-DARKWEB.md#tor-browser-on-arm64-vms-on-apple-silicon).
 
 **Tor Browser "signature did NOT verify"**
 The download didn't match the Tor Project's signing key, so nothing was installed. Usually it's a broken or intercepted download: run `tb-update` again. If it keeps happening, don't install Tor Browser on that network.

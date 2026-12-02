@@ -27,7 +27,7 @@ jobs:
           DEBIAN_FRONTEND=noninteractive apt-get install -y -q sudo git ca-certificates curl python3
           useradd -m -s /bin/bash ns
           echo 'ns ALL=(ALL) NOPASSWD:ALL' > /etc/sudoers.d/ns
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - name: Full install (everything except vm)
         run: |
           chown -R ns: "$GITHUB_WORKSPACE"
@@ -41,7 +41,7 @@ jobs:
           mkdir -p logs
           cp /home/ns/.config/truebearing/install.log logs/ 2>/dev/null || true
           su ns -c 'PATH="$HOME/.local/share/truebearing/bin:$PATH" tb_doctor' > logs/doctor.txt 2>&1 || true
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         if: always()
         with:
           name: e2e-${{ matrix.runner }}-${{ strategy.job-index }}
@@ -64,7 +64,7 @@ jobs:
           DEBIAN_FRONTEND=noninteractive apt-get install -y -q sudo git ca-certificates curl python3
           useradd -m -s /bin/bash ns
           echo 'ns ALL=(ALL) NOPASSWD:ALL' > /etc/sudoers.d/ns
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           fetch-depth: 0
       - name: Install northstar-osint 0.40.0 and use it
@@ -113,7 +113,7 @@ jobs:
         run: |
           mkdir -p logs
           cp /home/ns/.config/truebearing/install.log logs/ 2>/dev/null || true
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         if: always()
         with:
           name: upgrade

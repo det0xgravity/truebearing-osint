@@ -66,9 +66,9 @@ xrdp (only inside a VM: it listens on the network), the SSH and xrdp key-regener
 
 In UTM, choose the **QEMU** backend ("Virtualize", not "Apple Virtualization") if you want clipboard sharing with the Mac.
 
-**Tor Browser on arm64:** Flathub only builds Tor Browser for x86_64, so in an arm64 guest True Bearing installs it directly from the Tor Project and verifies its signature. There's no *stable* arm64 Linux build yet, so for now that's the **alpha**, which the installer flags clearly. It switches to stable automatically once a stable arm64 build exists. The Tor Project advises people at high risk to use stable, so for the most sensitive work, use Tor Browser on the Mac host (`./install.sh --only browsers` installs it there from Homebrew). Details in [BREACH-DARKWEB.md](BREACH-DARKWEB.md#tor-browser-on-arm64-vms-on-apple-silicon).
+**Tor Browser on arm64:** in an arm64 guest True Bearing installs the stable release directly from the Tor Project and verifies its signature. Guests installed before Tor Browser 16.0 have the alpha; `tb-update` replaces it with stable. Details in [BREACH-DARKWEB.md](BREACH-DARKWEB.md#tor-browser-on-arm64-vms-on-apple-silicon).
 
-**Mullvad Browser** and **Signal** have no official arm64 Linux builds yet, so they're skipped in arm64 guests (use Signal on a phone). Firefox, Brave, Telegram Desktop, Element, Obsidian and every other module work normally on arm64.
+**Signal** has no official arm64 Linux build yet, so it's skipped in arm64 guests (use Signal on a phone). Firefox, Brave, Tor Browser, Mullvad Browser, Telegram Desktop, Element, Obsidian and every other module work normally on arm64.
 
 ## Options
 

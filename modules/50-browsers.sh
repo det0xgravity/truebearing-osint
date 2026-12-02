@@ -14,11 +14,11 @@ tb_brave_repo() {
   TB_APT_UPDATED=0   # force an apt update so the new repo is picked up
 }
 
-# Tor Browser from the Tor Project's own builds, for Linux on arm64 (Flathub's
-# launcher is x86_64-only). Uses the stable channel when it has an arm64 build,
+# Tor Browser from the Tor Project's own builds, for Linux on arm64. Uses the
+# stable channel when it has an arm64 build (it has since 16.0, Dec 2026),
 # otherwise the alpha, and verifies the download against the Tor Browser
-# Developers signing key. Tor Browser updates itself after that; when stable
-# gains arm64, the next run switches the alpha install to stable.
+# Developers signing key. Tor Browser updates itself after that; an install
+# from the alpha channel is replaced by stable on the next run.
 TB_TORBROWSER_FPR="EF6E286DDA85EA2A4BA7DE684E2C6E8793298290"
 tb_tor_browser_tarball() {
   local arch="linux-aarch64" dest="$TB_HOME/tor-browser" chan="" c json="" bin sig ver tmp
@@ -117,14 +117,14 @@ mod_browsers() {
       { tb_brave_repo && tb_apt brave-browser; } || rc=1
     fi
     if [ "$TB_ARCH" = "arm64" ]; then
-      # Flathub builds both for x86_64 only. Tor Browser comes straight from the
-      # Tor Project instead; Mullvad Browser has no arm64 Linux build at all yet.
+      # Straight from the Tor Project, signature-checked: arm64 VMs have had it
+      # this way since before Flathub built the launcher for arm64
       tb_tor_browser_tarball || rc=1
-      tb_info "Skipping Mullvad Browser: no arm64 Linux build yet (see docs/INSTALL.md)"
     else
       tb_flatpak org.torproject.torbrowser-launcher || rc=1
-      tb_flatpak net.mullvad.MullvadBrowser || tb_warn "Mullvad Browser flatpak failed to install"
     fi
+    # Flathub builds Mullvad Browser for x86_64 and, since 16.0, arm64
+    tb_flatpak net.mullvad.MullvadBrowser || tb_warn "Mullvad Browser flatpak failed to install"
   fi
   tb_install_policies || rc=1
   return $rc

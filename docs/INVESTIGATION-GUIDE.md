@@ -27,7 +27,7 @@ For diving straight in. Each step links to the full explanation for when you nee
 - [ ] Missing person? **Missing person** → **Subject profile** ([3.2](#32-the-subject-profile-missing-person-cases))
 
 **Collect**
-- [ ] Run the menus that fit your identifiers: **Username & email**, **Telegram**, **Domain & infrastructure**, **Photo geolocation**, **Country search**… ([4](#4-collect))
+- [ ] Run the menus that fit your identifiers: **Username & email**, **Phone number**, **Telegram**, **Domain & infrastructure**, **Photo geolocation**, **Country search**… ([4](#4-collect))
 - [ ] Found something you'll rely on? **Capture web pages** now, and answer **Yes** to recording it as an exhibit ([4.3](#43-capture-what-matters-as-you-find-it), [5](#5-seal-and-record-evidence))
 - [ ] **Don't:** contact anyone, follow, like, join groups, or upload victims' photos to websites
 - [ ] Note each decision in Case → **Add a note**, starting with `DECISION:`
@@ -103,7 +103,7 @@ Every search leaves from the VM's internet connection. If your organisation requ
 ### 1.4 Research accounts and API keys
 
 - **Research accounts** ("sock puppets") only, never your personal accounts: for Telegram, Instagram and anything else that needs a login. Create them under your organisation's policy.
-- **API keys** (optional, adds paid breach sources): main menu → **API keys**. Keys are typed into a hidden field, stored readable only by you, and never logged.
+- **API keys** (optional: paid breach sources, and Twilio for a phone number's current carrier): main menu → **API keys**. Keys are typed into a hidden field, stored readable only by you, and never logged.
 - **Telegram searches** need a one-time login: main menu → **Telegram** → **Log in for searches**, after adding the API ID and hash from [my.telegram.org/apps](https://my.telegram.org/apps) under **API keys**.
 - **Logins the menus don't walk you through** (only if you'll use them): the Google account search needs `ghunt login` once in a terminal; Instagram downloads work better after `instaloader --login <research account>`; **Instagram profile details** asks for a session ID, which is never logged.
 - **Messaging apps** (Telegram Desktop, Signal, Element) are installed for research accounts only.

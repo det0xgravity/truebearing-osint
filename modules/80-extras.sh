@@ -78,7 +78,10 @@ EOF
 mod_extras() {
   local rc=0
   if tb_is_macos; then
-    tb_cask keepassxc flameshot obs || rc=1
+    # Homebrew disabled the Flameshot cask (it fails Gatekeeper, Dec 2026):
+    # macOS's own Screenshot app does the same job
+    tb_cask keepassxc obs || rc=1
+    tb_info "Screenshots on macOS: Cmd+Shift+5 (Screenshot app; annotate in Preview)"
   else
     tb_apt keepassxc flameshot || rc=1
     if [ "$TB_ARCH" = "arm64" ]; then

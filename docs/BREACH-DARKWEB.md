@@ -60,8 +60,8 @@ The `darkweb` module installs the Tor **client** (never a relay) as a service wi
 
 ### Tor Browser on arm64 (VMs on Apple Silicon)
 
-Flathub only builds Tor Browser for x86_64, so on arm64 Linux True Bearing installs it straight from the Tor Project into `~/.local/share/truebearing/tor-browser` and checks the download's signature against the Tor Browser Developers key (`EF6E 286D DA85 EA2A 4BA7 DE68 4E2C 6E87 9329 8290`). If the signature doesn't verify, nothing is installed.
+On arm64 Linux, True Bearing installs Tor Browser straight from the Tor Project into `~/.local/share/truebearing/tor-browser` and checks the download's signature against the Tor Browser Developers key (`EF6E 286D DA85 EA2A 4BA7 DE68 4E2C 6E87 9329 8290`). If the signature doesn't verify, nothing is installed.
 
-The Tor Project's stable channel doesn't have an arm64 Linux build yet, so for now this installs the **alpha** (16.0a series), and the installer says so. Alphas are test builds, and the Tor Project advises people at high risk to use stable. Once a stable arm64 build exists, the next `tb-update` replaces the alpha with it. In between, Tor Browser updates itself.
+It's the **stable** release: the Tor Project's stable channel has had arm64 Linux builds since 16.0. Before that, True Bearing installed the alpha; the next `tb-update` replaces an alpha install with stable (Tor Browser's settings start fresh). After installing, Tor Browser updates itself.
 
-Mullvad Browser has no arm64 Linux build at all yet, so it's skipped there.
+Mullvad Browser comes from Flathub, on arm64 too.
