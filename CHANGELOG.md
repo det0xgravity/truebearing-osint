@@ -4,6 +4,13 @@ All notable changes to this project are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and the project uses
 [Semantic Versioning](https://semver.org/).
 
+## [0.42.3] - 2026-12-08
+
+### Added
+- **XFCE gets the dock launchers too**: the ten menus GNOME pins to its dock
+  are added to XFCE's bottom panel (Debian's dock-like bar), after a
+  separator. It's done once: buttons you remove stay removed after updates.
+
 ## [0.42.2] - 2026-12-08
 
 ### Fixed

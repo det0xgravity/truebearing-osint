@@ -88,6 +88,48 @@ EOF
   done
 }
 
+TB_DOCK_APPS="truebearing tb-username tb-domain tb-media tb-metadata tb-image tb-country tb-breach tb-darkweb tb-evidence"
+
+# XFCE's counterpart of the GNOME dock: a separator and one launcher button per
+# menu, added once to the bottom panel (Debian's panel-2, the dock-like bar),
+# or to the last panel if there's no panel-2. Done once per account (marker in
+# $TB_CONF), so buttons you remove stay removed after updates.
+_tb_xf_ints() { xfconf-query -c xfce4-panel -p "$1" 2>/dev/null | grep -E '^[0-9]+$'; }
+tb_xfce_panel() {
+  local ch=xfce4-panel mark="$TB_CONF/xfce-panel-launchers" panels panel ids next app id args
+  local dir="${XDG_CONFIG_HOME:-$HOME/.config}/xfce4/panel" apps="$HOME/.local/share/applications"
+  [ "$TB_DE" = xfce ] && [ -n "${DBUS_SESSION_BUS_ADDRESS:-}" ] && tb_has xfconf-query || return 0
+  [ -f "$mark" ] && return 0
+  if grep -lsq 'truebearing' "$dir"/launcher-*/*.desktop; then : > "$mark"; return 0; fi
+  panels=$(_tb_xf_ints /panels)
+  [ -n "$panels" ] || { tb_info "XFCE panel not set up yet: log in once, then run tb-update to add the dock launchers"; return 0; }
+  if printf '%s\n' "$panels" | grep -qx 2; then panel=2; else panel=$(printf '%s\n' "$panels" | tail -1); fi
+  ids=$(_tb_xf_ints "/panels/panel-$panel/plugin-ids")
+  next=$(xfconf-query -c "$ch" -l 2>/dev/null | sed -n 's#^/plugins/plugin-\([0-9][0-9]*\)$#\1#p' | sort -n | tail -1)
+  next=$(( ${next:-0} + 1 ))
+  xfconf-query -c "$ch" -p "/plugins/plugin-$next" -n -t string -s separator || return 1
+  ids="$ids
+$next"
+  for app in $TB_DOCK_APPS; do
+    [ -f "$apps/$app.desktop" ] || continue
+    next=$((next + 1))
+    mkdir -p "$dir/launcher-$next"
+    cp "$apps/$app.desktop" "$dir/launcher-$next/$app.desktop" || continue
+    xfconf-query -c "$ch" -p "/plugins/plugin-$next" -n -t string -s launcher \
+      && xfconf-query -c "$ch" -p "/plugins/plugin-$next/items" -n -a -t string -s "$app.desktop" \
+      || continue
+    ids="$ids
+$next"
+  done
+  args=""
+  for id in $ids; do args="$args -t int -s $id"; done
+  # shellcheck disable=SC2086  # one -t/-s pair per plugin id
+  xfconf-query -c "$ch" -p "/panels/panel-$panel/plugin-ids" -n -a $args || return 1
+  : > "$mark"
+  pgrep -x xfce4-panel >/dev/null 2>&1 && { xfce4-panel -r >/dev/null 2>&1 & }
+  tb_info "True Bearing launchers added to the XFCE panel (panel $panel); remove any with right-click → Remove"
+}
+
 tb_gnome_dock() {
   tb_in_gnome_session || { tb_info "Not in a GNOME session — dock favourites skipped"; return 0; }
   python3 - <<'PY'
@@ -271,6 +313,7 @@ mod_desktop() {
   else
     tb_linux_launchers || return 1
     tb_gnome_dock
+    tb_xfce_panel
     tb_gnome_tweaks
     tb_wallpaper
   fi
