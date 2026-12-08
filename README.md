@@ -91,7 +91,7 @@ tb-update                                # pull the latest version and upgrade e
 | `browsers` | Firefox, Brave, Tor Browser, Mullvad Browser + extension and bookmark policies |
 | `darkweb` | Tor client service and torsocks for `tb-darkweb`, and OnionShare (private .onion drop box and file sending) |
 | `countries` | Phone-number analysis for the country menus (the country bookmarks come with `browsers`) |
-| `desktop` | App-menu launchers, GNOME dock favourites, macOS `TrueBearing.app` |
+| `desktop` | App-menu launchers (a True Bearing folder on XFCE, MATE and KDE), GNOME dock favourites, wallpaper, macOS `TrueBearing.app` |
 | `shell` | zsh with Oh My Zsh, the Powerlevel10k prompt, autosuggestions, syntax highlighting and the MesloLGS NF font *(Linux)* |
 | `extras` | KeePassXC, Flameshot on Linux (bound to Print Screen and Super+Shift+S on GNOME), OBS Studio |
 | `messaging` | Telegram Desktop, Signal (x86_64), Element (Matrix) for research accounts |

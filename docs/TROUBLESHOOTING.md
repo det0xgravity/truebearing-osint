@@ -46,7 +46,7 @@ These only apply when the installer runs inside a GNOME desktop session. Re-run 
 ```
 
 **Launchers don't show in the app menu**
-Log out and back in. The launchers are in `~/.local/share/applications/`.
+Log out and back in. The launchers are in `~/.local/share/applications/`; on XFCE, MATE and KDE they're grouped in a **True Bearing** folder, defined in `~/.config/menus/*-merged/truebearing.menu`. If the folder is missing but the launchers are there, the desktop's menu may not read merge files: the launchers then appear under *Other*.
 
 **The guides aren't on the desktop**
 Log out and back in once: GNOME shows desktop icons only after the Desktop Icons NG extension the installer enables has loaded. The guides themselves are in `~/TrueBearing/Guides` (open `index.html`), and under **Guides** in the main menu. If that folder is empty, pandoc is missing or failed: run `./install.sh --only desktop` and check its output.

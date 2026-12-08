@@ -45,14 +45,47 @@ Comment=$desc
 Exec=$TB_BIN/$id
 Icon=$icon
 Terminal=true
-Categories=Network;Utility;
+Categories=X-TrueBearing;
 Keywords=osint;truebearing;investigation;
 EOF
   done <<EOF
 $TB_LAUNCHERS
 EOF
   tb_has update-desktop-database && update-desktop-database "$apps" >/dev/null 2>&1
+  tb_menu_folder
   tb_info "Launchers written to $apps"
+}
+
+# A "True Bearing" folder in the application menu (XFCE, MATE, KDE and other
+# desktops that follow the freedesktop menu spec; GNOME's app grid has no
+# categories and lists the launchers as they are). Each desktop reads merge
+# files from <its menu file's name>-merged, so the same file goes in each.
+tb_menu_folder() {
+  local cfg="${XDG_CONFIG_HOME:-$HOME/.config}/menus" data="${XDG_DATA_HOME:-$HOME/.local/share}" d
+  mkdir -p "$data/desktop-directories"
+  cat > "$data/desktop-directories/truebearing.directory" <<'EOF'
+[Desktop Entry]
+Type=Directory
+Name=True Bearing
+Comment=True Bearing OSINT menus
+Icon=system-search
+EOF
+  for d in applications-merged xfce-applications-merged mate-applications-merged plasma-applications-merged; do
+    mkdir -p "$cfg/$d"
+    cat > "$cfg/$d/truebearing.menu" <<'EOF'
+<!DOCTYPE Menu PUBLIC "-//freedesktop//DTD Menu 1.0//EN"
+ "http://www.freedesktop.org/standards/menu-spec/1.0/menu.dtd">
+<!-- Written by True Bearing OSINT (modules/70-desktop.sh) -->
+<Menu>
+  <Name>Applications</Name>
+  <Menu>
+    <Name>True Bearing</Name>
+    <Directory>truebearing.directory</Directory>
+    <Include><Category>X-TrueBearing</Category></Include>
+  </Menu>
+</Menu>
+EOF
+  done
 }
 
 tb_gnome_dock() {
@@ -127,7 +160,7 @@ tb_gnome_tweaks() {
 # Desktop background: True Bearing's own (assets/wallpaper), but only replacing the
 # distribution's default, never a background the user chose. Linux only.
 tb_wallpaper() {
-  local img="$TB_HOME/share/wallpaper/truebearing.png" uri cur prop n=0
+  local img="$TB_HOME/share/wallpaper/truebearing.png" uri cur
   mkdir -p "$(dirname "$img")"
   install -m 644 "$TB_REPO/assets/wallpaper/truebearing.png" "$img" || return 1
   rm -f "$TB_HOME/share/wallpaper/northstar.png"
@@ -144,17 +177,47 @@ tb_wallpaper() {
       *) tb_info "Keeping your own desktop background (True Bearing's is in $img)" ;;
     esac
   elif [ "$TB_DE" = xfce ] && [ -n "${DBUS_SESSION_BUS_ADDRESS:-}" ] && tb_has xfconf-query; then
-    for prop in $(xfconf-query -c xfce4-desktop -l 2>/dev/null | grep '/last-image$'); do
-      cur=$(xfconf-query -c xfce4-desktop -p "$prop" 2>/dev/null)
-      case "$cur" in
-        ""|/usr/share/*|"$img"|*/northstar/share/wallpaper/northstar.png)
-          xfconf-query -c xfce4-desktop -p "$prop" -s "$img" && n=$((n+1)) ;;
-      esac
-    done
-    if [ $n -gt 0 ]; then tb_info "Desktop background set to the True Bearing wallpaper"
-    else tb_info "Desktop background unchanged (True Bearing's is in $img)"; fi
+    tb_xfce_wallpaper "$img"
   fi
   return 0
+}
+
+# XFCE keeps one background per monitor and workspace, under the monitor's
+# output name: /backdrop/screen0/monitorVirtual-1/workspace0/last-image. A
+# fresh install only has the distribution's monitor0/monitor1 defaults, which
+# xfdesktop doesn't use for a display called Virtual-1, so the connected
+# monitors' own entries are written too. An entry is set only when it doesn't
+# exist yet or still holds a default from /usr/share (or ours).
+tb_xfce_wallpaper() {
+  local img="$1" ch=xfce4-desktop props mon ws wsn prop cur n=0
+  props=$(xfconf-query -c "$ch" -l 2>/dev/null | grep '/last-image$')
+  wsn=$(xfconf-query -c xfwm4 -p /general/workspace_count 2>/dev/null)
+  case "$wsn" in ''|*[!0-9]*) wsn=1 ;; esac
+  [ "$wsn" -gt 8 ] && wsn=8
+  if tb_has xrandr; then
+    for mon in $(xrandr --listmonitors 2>/dev/null | awk 'NR>1 {print $NF}'); do
+      ws=0
+      while [ "$ws" -lt "$wsn" ]; do
+        props="$props
+/backdrop/screen0/monitor$mon/workspace$ws/last-image"
+        ws=$((ws+1))
+      done
+    done
+  fi
+  for prop in $(printf '%s\n' "$props" | sort -u); do
+    if cur=$(xfconf-query -c "$ch" -p "$prop" 2>/dev/null); then
+      case "$cur" in
+        ""|/usr/share/*|"$img"|*/northstar/share/wallpaper/northstar.png)
+          xfconf-query -c "$ch" -p "$prop" -s "$img" && n=$((n+1)) ;;
+      esac
+    else
+      xfconf-query -c "$ch" -p "$prop" -n -t string -s "$img" && n=$((n+1))
+      # 5 = zoomed: fill the screen, keep the proportions
+      xfconf-query -c "$ch" -p "${prop%/last-image}/image-style" -n -t int -s 5 2>/dev/null
+    fi
+  done
+  if [ $n -gt 0 ]; then tb_info "Desktop background set to the True Bearing wallpaper"
+  else tb_info "Keeping your own desktop background (True Bearing's is in $img)"; fi
 }
 
 tb_macos_app() {

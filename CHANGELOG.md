@@ -4,6 +4,20 @@ All notable changes to this project are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and the project uses
 [Semantic Versioning](https://semver.org/).
 
+## [0.42.2] - 2026-12-08
+
+### Fixed
+- **XFCE kept its default background**: XFCE stores one background per
+  monitor and workspace under the display's name (`monitorVirtual-1` in a
+  VM), and a fresh install only has Debian's `monitor0`/`monitor1` entries,
+  so changing those did nothing. The wallpaper is now set for every connected
+  monitor too, still only where the background is a default.
+
+### Changed
+- **The menus have their own folder in the application menu** on XFCE, MATE
+  and KDE (*True Bearing*) instead of being spread over Internet and
+  Accessories. GNOME's app grid is unchanged.
+
 ## [0.42.1] - 2026-12-02
 
 ### Changed
