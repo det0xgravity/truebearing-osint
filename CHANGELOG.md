@@ -4,6 +4,14 @@ All notable changes to this project are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and the project uses
 [Semantic Versioning](https://semver.org/).
 
+## [0.42.4] - 2026-12-08
+
+### Fixed
+- **LAN isolation didn't turn on with Debian** ("nftables isn't installed"):
+  `nft` is in `/usr/sbin`, which Debian leaves off a normal user's PATH, so
+  `tb-lan` couldn't find it. It now looks there itself. Run `tb-update`, or
+  `tb-lan on`, to turn it on.
+
 ## [0.42.3] - 2026-12-08
 
 ### Added

@@ -233,6 +233,13 @@ if command -v nft >/dev/null 2>&1 && sudo -n true 2>/dev/null; then
 else
   printf '  skip  nftables syntax check (needs nft and passwordless sudo)\n'
 fi
+# Debian leaves /usr/sbin (where nft is) off a normal user's PATH
+if [ -x /usr/sbin/nft ]; then
+  check "tb-lan finds nft when /usr/sbin isn't on PATH" \
+    "PATH=/usr/local/bin:/usr/bin:/bin TB_LAN_ETC='$W/lanetc3' bash '$R/tools/tb-lan' status | grep -q '^OFF'"
+else
+  printf '  skip  tb-lan finding nft in /usr/sbin (nft not installed)\n'
+fi
 
 section "Guides (offline web pages)"
 if command -v pandoc >/dev/null 2>&1; then

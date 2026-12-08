@@ -9,6 +9,9 @@
 # shellcheck source=../lib/ui.sh
 . "${TB_HOME:-$HOME/.local/share/truebearing}/lib/ui.sh"
 
+# nft lives in /usr/sbin, which isn't on a normal user's PATH on Debian
+case ":$PATH:" in *:/usr/sbin:*) ;; *) PATH="$PATH:/usr/sbin:/sbin" ;; esac
+
 ETC="${TB_LAN_ETC:-/etc/truebearing}"
 ALLOW="$ETC/lan-allow"
 RULES="$ETC/lan-block.nft"
