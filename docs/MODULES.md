@@ -170,6 +170,10 @@ For research accounts only. `tb-seal` removes their logins from template clones.
 
 [Obsidian](https://obsidian.md) from Flathub (verified; x86_64 and arm64) or Homebrew, with `~/TrueBearing/Cases` set up as a vault: settings (dark theme, core Templates plugin, attachments beside notes), templates for people, accounts, organisations, places, events and leads, `Home.md`, and a `Case.md` per case. The vault is added to Obsidian's vault list while Obsidian is closed. Used by `tb-notes`.
 
+## android *(Linux, opt-in)*
+
+An Android phone for mobile-only apps: [Waydroid](https://waydro.id) (LineageOS in a container, no KVM needed, works in VMs and on arm64), plus `adb`, Weston (shows Android on X11 desktops) and `glxinfo`. About 1 GB, so it's only installed when you ask: `tb-update --only android`. It loads the kernel's binder driver at boot and turns on software rendering in VMs without 3D acceleration. Used by `tb-android`. See [ANDROID.md](ANDROID.md).
+
 ## lan *(Linux only)*
 
 LAN isolation: installs `nftables` and, **in a VM only**, turns on `tb-lan`, a firewall table that blocks connections from the machine to private networks (your LAN, other VMs, the hypervisor host) while the internet, DNS, DHCP and replies to incoming RDP/SSH keep working. On a physical machine it's left off until you run `tb-lan on`. See [MENUS.md](MENUS.md#tb-lan-linux).

@@ -1,0 +1,180 @@
+#!/usr/bin/env bash
+# tb-android — an Android phone for mobile-only apps (Waydroid on Linux): open
+# it, install apps from APK files, take screenshots and copy files into the
+# case, and erase it for a fresh phone. Installed with: tb-update --only android
+# Usage: tb-android [open|stop|status|screenshot|install FILE.apk...|files|reset]
+#        (no argument: a menu)
+# shellcheck source=../lib/ui.sh
+. "${TB_HOME:-$HOME/.local/share/truebearing}/lib/ui.sh"
+
+DATA="${TB_ANDROID_DATA:-$HOME/.local/share/waydroid/data}"   # Android's /data
+SOCK=tb-android                     # Weston's Wayland socket on X11 desktops
+SIZE="${TB_ANDROID_SIZE:-540x960}"  # the phone window on X11 desktops (WxH)
+
+need() {
+  [ "$(uname -s)" = Linux ] || { ui_error "The Android phone is for Linux for now (Waydroid)."; exit 1; }
+  tb_cmd waydroid || { ui_error "Android isn't installed. Install it with: tb-update --only android (about 1 GB)"; exit 1; }
+}
+
+running() { waydroid status 2>/dev/null | grep -q '^Session:.*RUNNING'; }
+need_running() { running || { ui_error "Android isn't open: choose \"Open Android\" first."; exit 1; }; }
+
+# The container's address, from "waydroid status" (adb connects there)
+ip_addr() { waydroid status 2>/dev/null | sed -n 's/^IP address:[[:space:]]*//p' | head -1; }
+
+# adb_ready: connects adb to the container and prints its serial
+adb_ready() {
+  local ip
+  tb_cmd adb || { ui_error "adb isn't installed: tb-update --only android"; return 1; }
+  ip=$(ip_addr)
+  [ -n "$ip" ] || { ui_error "Android has no network address yet; wait for it to finish starting."; return 1; }
+  adb connect "$ip:5555" >/dev/null 2>&1
+  adb -s "$ip:5555" get-state >/dev/null 2>&1 || { ui_error "adb couldn't reach Android at $ip:5555."; return 1; }
+  printf '%s:5555\n' "$ip"
+}
+
+# A Wayland desktop to show Android in: the session's own (GNOME, KDE on
+# Wayland), or on X11 (XFCE, MATE, Kasm) a Weston window that holds it
+open_android() {
+  if [ "${XDG_SESSION_TYPE:-}" = wayland ] && [ -n "${WAYLAND_DISPLAY:-}" ]; then
+    _ui_detach waydroid show-full-ui
+  else
+    tb_cmd weston || { ui_error "This desktop runs X11, which needs Weston to show Android: tb-update --only android"; exit 1; }
+    _ui_detach "$0" _x11
+  fi
+  tb_audit tb-android "android" "opened"
+  echo "Android is starting (the first start takes a minute or two)."
+}
+
+# Runs detached: Weston in an X11 window, Android inside it; closing the
+# window closes Android's session
+x11_session() {
+  local w="${SIZE%x*}" h="${SIZE#*x}" i=0 run wpid
+  run="${XDG_RUNTIME_DIR:-/run/user/$(id -u)}"
+  weston --backend=x11 --socket="$SOCK" --width="$w" --height="$h" --shell=kiosk >/dev/null 2>&1 &
+  wpid=$!
+  while [ ! -S "$run/$SOCK" ] && [ $i -lt 50 ]; do sleep 0.2; i=$((i+1)); done
+  if [ ! -S "$run/$SOCK" ]; then
+    # older Weston without the kiosk shell: the default desktop shell
+    kill "$wpid" 2>/dev/null; wait "$wpid" 2>/dev/null
+    weston --backend=x11 --socket="$SOCK" --width="$w" --height="$h" >/dev/null 2>&1 &
+    wpid=$!; i=0
+    while [ ! -S "$run/$SOCK" ] && [ $i -lt 50 ]; do sleep 0.2; i=$((i+1)); done
+  fi
+  WAYLAND_DISPLAY="$SOCK" XDG_SESSION_TYPE=wayland waydroid show-full-ui >/dev/null 2>&1 &
+  wait "$wpid"
+  waydroid session stop >/dev/null 2>&1
+}
+
+stop_android() {
+  waydroid session stop >/dev/null 2>&1
+  pkill -f "weston .*--socket=$SOCK" 2>/dev/null
+  tb_audit tb-android "android" "closed"
+  echo "Android is closed."
+}
+
+status() {
+  local s
+  if running; then s="Android is open"; else s="Android is closed"; fi
+  printf '%s\n' "$s"
+  waydroid status 2>/dev/null | grep -E '^(Session|Container|Vendor type|IP address):' | sed 's/^/  /'
+  [ -f /etc/truebearing/lan-block.nft ] && echo "  LAN isolation is on: Android can't reach your local network either"
+  return 0
+}
+
+screenshot() {
+  local serial out f
+  need_running
+  serial=$(adb_ready) || exit 1
+  out=$(tb_outdir android screenshot)
+  f="screen_$(date +%Y%m%d-%H%M%S).png"
+  printf '\n\033[1m▶ adb exec-out screencap -p\033[0m\n'
+  tb_audit adb "$(basename "$out")" "adb -s $serial exec-out screencap -p > $f"
+  adb -s "$serial" exec-out screencap -p > "$out/$f" || { ui_error "The screenshot failed."; exit 1; }
+  device_info "$serial" > "$out/device.txt"
+  echo "  $f ($(tb_hash_file "$out/$f"))"
+  tb_finish "$out"
+}
+
+# What the phone was when evidence came from it
+device_info() {
+  printf 'Captured: %s (UTC)\n' "$(date -u '+%Y-%m-%d %H:%M:%S')"
+  printf 'Source: Waydroid on %s\n' "$(hostname)"
+  adb -s "$1" shell 'printf "Android %s (SDK %s), build %s\nTime on the phone: %s\n" "$(getprop ro.build.version.release)" "$(getprop ro.build.version.sdk)" "$(getprop ro.build.fingerprint)" "$(date)"' 2>/dev/null
+}
+
+install_apks() {
+  local f n=0 sum out
+  need_running
+  out=$(tb_outdir android "apps")
+  for f in "$@"; do
+    [ -f "$f" ] || continue
+    case "$f" in *.apk|*.APK) ;; *) echo "  skipped (not an .apk): $f"; continue ;; esac
+    sum=$(tb_hash_file "$f")
+    printf '%s  %s\n' "$sum" "$(basename "$f")" >> "$out/installed.sha256"
+    tb_run "$out" waydroid app install "$f" && n=$((n+1))
+  done
+  echo "  $n app(s) installed; their SHA-256 is in installed.sha256"
+  tb_finish "$out"
+}
+
+files() {
+  local serial out d
+  need_running
+  serial=$(adb_ready) || exit 1
+  out=$(tb_outdir android files)
+  for d in Download Pictures DCIM Movies Documents; do
+    adb -s "$serial" shell "[ -d /sdcard/$d ] && [ -n \"\$(ls -A /sdcard/$d 2>/dev/null)\" ]" 2>/dev/null || continue
+    tb_run "$out" adb -s "$serial" pull "/sdcard/$d" .
+  done
+  device_info "$serial" > "$out/device.txt"
+  tb_finish "$out"
+}
+
+reset() {
+  ui_question "Erase the phone: every app, account, login and file on it? Android itself stays installed." || exit 0
+  waydroid session stop >/dev/null 2>&1
+  pkill -f "weston .*--socket=$SOCK" 2>/dev/null
+  sudo waydroid container stop >/dev/null 2>&1
+  sudo rm -rf "$DATA" || { ui_error "Couldn't erase $DATA"; exit 1; }
+  sudo systemctl start waydroid-container >/dev/null 2>&1
+  tb_audit tb-android "android" "erased: a fresh phone"
+  echo "The phone is erased. The next start sets up a fresh Android."
+}
+
+cmd="${1:-}"
+case "$cmd" in
+  _x11) x11_session; exit 0 ;;
+  "")
+    need
+    pick=$(ui_list "Android phone: $(status | head -1 | sed 's/^Android is //')" \
+      "Open Android" \
+      "Install apps (APK files)" \
+      "Screenshot to the case" \
+      "Copy files from the phone to the case" \
+      "Close Android" \
+      "Status" \
+      "Erase the phone (fresh start)") || exit 0
+    case "$pick" in
+      Open*)       open_android; tb_pause ;;
+      Install*)    f=$(ui_files "Choose APK file(s)") || exit 0
+                   old_ifs=$IFS; IFS='
+'; set -f
+                   # shellcheck disable=SC2086  # one APK per line
+                   set -- $f; IFS=$old_ifs; set +f
+                   install_apks "$@" ;;
+      Screenshot*) screenshot ;;
+      Copy*)       files ;;
+      Close*)      stop_android; tb_pause ;;
+      Status)      r=$(status); printf '%s\n' "$r"; ui_info "$r" ;;
+      Erase*)      reset; tb_pause ;;
+    esac ;;
+  open)       need; open_android ;;
+  stop|close) need; stop_android ;;
+  status)     need; status ;;
+  screenshot) need; screenshot ;;
+  install)    need; shift; [ $# -gt 0 ] || { echo "Usage: tb-android install FILE.apk..."; exit 2; }; install_apks "$@" ;;
+  files)      need; files ;;
+  reset)      need; reset ;;
+  *) sed -n '2,6s/^# \{0,1\}//p' "$0"; exit 2 ;;
+esac

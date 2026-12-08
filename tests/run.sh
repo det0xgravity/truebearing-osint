@@ -219,6 +219,51 @@ section "QGIS"
 menu tb-map "Open the latest case map in QGIS"
 check "QGIS needs a built case map first" "grep -q 'No case map yet' '$W/out.txt'"
 
+section "Android phone (tb-android)"
+if [ "$(uname -s)" = Linux ]; then
+  mkdir -p "$W/andbin"
+  cat > "$W/andbin/waydroid" <<'EOF2'
+#!/bin/sh
+case "$1 $2" in
+  "status "*) cat "$WD_STATUS" ;;
+  "app install") echo "installed $3" ;;
+  *) : ;;
+esac
+EOF2
+  cat > "$W/andbin/adb" <<'EOF2'
+#!/bin/sh
+[ "$1" = -s ] && shift 2
+case "$1" in
+  connect) echo "connected to $2" ;;
+  get-state) echo device ;;
+  exec-out) printf '\211PNG fake' ;;
+  shell) echo "Android 13 (SDK 33), build lineage/waydroid_arm64" ;;
+esac
+EOF2
+  chmod +x "$W/andbin/waydroid" "$W/andbin/adb"
+  export WD_STATUS="$W/wd_status"
+  AC="$W/data/Cases/$(cat "$XDG_CONFIG_HOME/truebearing/active_case" 2>/dev/null || echo general)"   # the active case
+  printf 'Session:\tSTOPPED\nVendor type:\tMAINLINE\n' > "$WD_STATUS"
+  andr() { PATH="$W/andbin:$PATH" bash "$R/tools/tb-android" "$@" < /dev/null > "$W/out.txt" 2>&1; }
+  andr status
+  check "status reads a closed Android from waydroid" "grep -q '^Android is closed' '$W/out.txt'"
+  printf 'x' > "$W/app.apk"
+  andr install "$W/app.apk"
+  check "installing an app needs Android open" "! ls '$AC/android' 2>/dev/null | grep -q apps"
+  printf 'Session:\tRUNNING\nContainer:\tRUNNING\nIP address:\t192.168.240.112\n' > "$WD_STATUS"
+  andr status
+  check "status shows an open Android and its address" "grep -q '^Android is open' '$W/out.txt' && grep -q '192.168.240.112' '$W/out.txt'"
+  andr install "$W/app.apk"
+  check "an installed APK's SHA-256 is kept in the case" \
+    "grep -q \"\$(sha256sum '$W/app.apk' | cut -d' ' -f1)  app.apk\" \"\$(ls -d '$AC'/android/apps_* | tail -1)/installed.sha256\""
+  check "...and the install is in the audit log" "grep -q 'waydroid app install' '$AC/audit.log'"
+  andr screenshot
+  check "a screenshot lands in the case with the device details" \
+    "d=\$(ls -d '$AC'/android/screenshot_* | tail -1); ls \"\$d\"/screen_*.png >/dev/null && grep -q 'Android 13' \"\$d/device.txt\""
+else
+  printf '  skip  tb-android (Linux only)\n'
+fi
+
 section "LAN isolation (tb-lan)"
 mkdir -p "$W/lanetc"; printf '192.168.1.20  # NAS\nnot-an-ip\nfd00::5\n10.1.0.0/16\n' > "$W/lanetc/lan-allow"
 TB_LAN_ETC="$W/lanetc" bash "$R/tools/tb-lan" rules > "$W/lan.nft"
@@ -226,6 +271,8 @@ check "private networks are blocked, replies and DNS/DHCP still allowed" \
   "grep -q '10.0.0.0/8, 100.64.0.0/10, 169.254.0.0/16, 172.16.0.0/12, 192.168.0.0/16' '$W/lan.nft' && grep -q 'fc00::/7, fe80::/10' '$W/lan.nft' && grep -q 'ct state established,related accept' '$W/lan.nft' && grep -q 'udp dport { 53, 67, 547 } accept' '$W/lan.nft'"
 check "the allow list is checked and split by family" \
   "grep -q 'elements = { 192.168.1.20/32, 10.1.0.0/16 }' '$W/lan.nft' && grep -q 'elements = { fd00::5/128 }' '$W/lan.nft' && ! grep -q not-an-ip '$W/lan.nft'"
+check "Android's traffic (Waydroid bridge) is held to the same limits" \
+  "grep -q 'iifname \"waydroid0\" ip daddr @private4 counter reject' '$W/lan.nft' && grep -q 'iifname \"waydroid0\" ip daddr @allow4 accept' '$W/lan.nft' && grep -q 'oifname \"waydroid0\" accept' '$W/lan.nft'"
 if command -v nft >/dev/null 2>&1 && sudo -n true 2>/dev/null; then
   check "nftables accepts the ruleset" "sudo -n nft -c -f '$W/lan.nft'"
   TB_LAN_ETC="$W/lanetc2" bash "$R/tools/tb-lan" rules > "$W/lan2.nft"
@@ -642,6 +689,10 @@ check "first install records the skipped modules" "grep -qx 'beta,gamma' '$I/hom
 mk 40 delta
 check "update installs a module added later" "inst --update --yes | grep -q 'RAN delta'"
 check "update keeps skipped modules skipped" "! inst --update --yes | grep -q 'RAN beta'"
+printf 'tb_register big "d" "linux macos optin" mod_big\nmod_big() { echo "RAN big"; }\n' > "$I/modules/50-big.sh"
+check "an opt-in module isn't installed by an update" "! inst --update --yes | grep -q 'RAN big'"
+check "...it runs when named" "inst --update --yes --only big | grep -q 'RAN big'"
+check "...and later updates keep it up to date" "inst --update --yes | grep -q 'RAN big'"
 
 section "Moving an install from before the rename (northstar)"
 M="$W/mig"; mkdir -p "$M/.local/share/northstar/bin" "$M/.config/northstar" "$M/Northstar/Cases/old-case/.northstar"

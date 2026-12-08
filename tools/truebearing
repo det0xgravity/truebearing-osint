@@ -12,6 +12,7 @@ while true; do
     "Username & email" \
     "Phone number" \
     "Telegram" \
+    "Android phone (mobile apps)" \
     "Domain & infrastructure" \
     "Media download" \
     "Capture web pages" \
@@ -43,6 +44,7 @@ while true; do
     "Username & email")        tb-username ;;
     "Phone number")            tb-phone ;;
     "Telegram")                tb-telegram ;;
+    "Android phone"*)          tb-android ;;
     "Domain & infrastructure") tb-domain ;;
     "Media download")          tb-media ;;
     "Capture web pages")       tb-archive ;;

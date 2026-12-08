@@ -4,6 +4,26 @@ All notable changes to this project are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and the project uses
 [Semantic Versioning](https://semver.org/).
 
+## [0.43.0] - 2026-12-08
+
+### Added
+- **Android phone (`tb-android`, opt-in)**: an Android phone for mobile-only
+  apps, on Linux through Waydroid (LineageOS in a container: no KVM needed, so
+  it works in VMs and on arm64). Open it, install apps from APK files (their
+  SHA-256 kept in the case), take screenshots from Android itself into the
+  case with the phone's details, copy the phone's files into the case, and
+  erase the phone between cases. On X11 desktops (XFCE, MATE, Kasm) it opens
+  inside a Weston window. In VMs without 3D acceleration it switches Android
+  to software rendering. About 1 GB, so it's installed only on request:
+  `tb-update --only android`. See docs/ANDROID.md.
+- **Opt-in modules**: a module can be marked `optin`; installs and updates
+  leave it out until `--only` names it, then keep it up to date.
+
+### Changed
+- **LAN isolation also covers Android**: traffic from the Waydroid bridge
+  (`waydroid0`) to private networks is rejected, and this machine can still
+  reach the container itself.
+
 ## [0.42.4] - 2026-12-08
 
 ### Fixed

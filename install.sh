@@ -120,6 +120,19 @@ if [ "$TB_UPDATE" = 1 ] && [ -z "$ONLY" ] && [ -z "$SKIP" ]; then
   SKIP="$SAVED_SKIP"
 fi
 
+# Opt-in modules ("optin" among their platforms: large downloads such as the
+# Android image) run only when --only names them. Once one has run, a marker
+# in $TB_CONF lets updates keep it current like any other module.
+tb_is_optin() { case " $1 " in *" optin "*) return 0 ;; esac; return 1; }
+i=0
+while [ $i -lt ${#TB_MOD_NAMES[@]} ]; do
+  n="${TB_MOD_NAMES[$i]}"
+  if tb_is_optin "${TB_MOD_PLATS[$i]}" && ! in_csv "$n" "$ONLY" && [ ! -f "$TB_CONF/optin-$n" ]; then
+    in_csv "$n" "$SKIP" || SKIP="${SKIP:+$SKIP,}$n"
+  fi
+  i=$((i+1))
+done
+
 # Build the run list
 RUN_IDX=()
 i=0
@@ -174,6 +187,8 @@ tb_migrate_legacy
 
 for i in "${RUN_IDX[@]}"; do
   tb_step "${TB_MOD_NAMES[$i]}: ${TB_MOD_DESCS[$i]}" "${TB_MOD_FUNCS[$i]}"
+  # An opt-in module that ran (even with problems) stays in later updates
+  tb_is_optin "${TB_MOD_PLATS[$i]}" && date > "$TB_CONF/optin-${TB_MOD_NAMES[$i]}"
 done
 
 # Remember which modules the user chose not to install. A module counts as

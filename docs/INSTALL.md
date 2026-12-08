@@ -82,6 +82,8 @@ In UTM, choose the **QEMU** backend ("Virtualize", not "Apple Virtualization") i
 
 The installer records the modules you chose **not** to install in `~/.config/truebearing/skipped`. `tb-update` upgrades everything else, so a module added in a new release is installed automatically. To install a module you skipped earlier, run `./install.sh --only <module>`. To stop installing one, run `./install.sh --skip <module>`.
 
+Some modules are **opt-in** because they're large (`--list` shows `optin` beside them): currently `android`, about 1 GB. They're only installed when named, for example `tb-update --only android`, and kept up to date from then on.
+
 ## Where things go
 
 | Path | Contents |

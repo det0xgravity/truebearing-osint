@@ -40,6 +40,12 @@ references to them.
   `assets/face-search.html`); `gen_policies.py --data` turns them into file:// links.
 - `modules/NN-name.sh`: one module each; it registers with
   `tb_register name "desc" "linux macos" mod_name`.
+  Add `optin` to the platforms for a large module that installs only when
+  `--only` names it (then updates keep it current; marker
+  `~/.config/truebearing/optin-<name>`). `android` is the first.
+- `modules/87-android.sh` + `tools/tb-android`: Android phone via Waydroid
+  (Linux). On X11 desktops tb-android nests Waydroid in a Weston window.
+  `tb-lan` filters the `waydroid0` bridge in a forward chain.
 - `tools/`: menu tools installed to `~/.local/share/truebearing/bin`.
 - `config/bookmarks.json`, `config/firefox-extensions.txt`: data, not code.
 - `config/countries/<cc>.json`: one country pack each (searches + bookmark
@@ -138,11 +144,23 @@ Still untested: Proxmox/Kasm, Kali, Parrot, macOS. See CHANGELOG.md.
    with `auto` after CTranslate2 updates; float32 is slower.
 
 5. **Not yet tried in a real VM** (tests and containers only): LAN isolation
-   (`tb-lan`; containers don't exercise boot-time loading or a real LAN),
+   only partly: it first turned on in a real VM (Debian 13 XFCE, arm64) on
+   2026-12-08 after the `/usr/sbin` PATH fix in 0.42.4, but blocking a real
+   LAN host and loading after a reboot are unconfirmed. Also untested:
    OnionShare receive and send, adult-site flags with the real Sherlock,
    Maigret and Blackbird, the face-search menu, the case close, reopen and
    edit-intake flows, and `tb-phone`'s Telegram check and Twilio lookup
    (written against the APIs' docs, Dec 2026; untested with real accounts).
+
+6. **Android phone (0.43.0) is untested on a real machine**: written
+   against Waydroid's docs, with stubbed tests only. Check in the Debian 13
+   arm64 VMs: binder loads with three devices (Debian's binder_linux has no
+   binderfs), `waydroid init` finds arm64 images, software rendering in UTM,
+   the Weston window on XFCE (`--backend=x11 --shell=kiosk`), adb at the
+   container's IP:5555, and that the forward rule stops Android reaching the
+   LAN. Planned next (Dec 2026): Google's Android emulator on macOS and on
+   x86_64 Linux with KVM, behind the same tb-android menu through adb; the
+   maintainer's notes are in the untracked `Android Emulation.md`.
 
 ## Future ideas (not started)
 

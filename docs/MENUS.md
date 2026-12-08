@@ -49,6 +49,10 @@ The search term is copied to your clipboard for the web services that open.
 
 What the results mean: the **original carrier** is who the range was given to, not necessarily who serves the number now (people keep their number when they switch). A **VoIP** number is often a virtual or app number, easy to get without ID and to throw away. In the US and Canada, landlines and mobiles share the same ranges, so the type reads "landline or mobile" until a carrier lookup says which. The area is the range's area, not where the owner is. Numbers found in result folders and files go to the case's `Selectors.md`, with these menus as next steps.
 
+## tb-android *(Linux, opt-in)*
+
+**Android phone** in the main menu. Opens an Android phone (Waydroid) in a window, installs apps from APK files (hashed into the case), takes screenshots from Android itself into the case with the phone's details, copies the phone's files into the case, and erases the phone for a fresh start between cases. Install it first with `tb-update --only android`. See [ANDROID.md](ANDROID.md).
+
 ## tb-telegram
 
 Telegram research. The first options need no account: they read Telegram's public web pages (text only). The rest use a Telegram **research** account, never a personal one.
@@ -295,7 +299,7 @@ Tor connection check, onion search (Ahmia), text-only capture of an onion page, 
 
 **LAN isolation (firewall)** in the main menu. An nftables table (`inet truebearing_lan`) that stops this machine from **opening** connections to private networks: `10.0.0.0/8`, `172.16.0.0/12`, `192.168.0.0/16`, carrier-grade NAT `100.64.0.0/10`, link-local, multicast, and their IPv6 equivalents. A hostile page, document or tool output opened during an investigation then can't reach your router's admin page, NAS, printers, other VMs or the hypervisor host.
 
-What still works: the internet, DNS and DHCP from the local router, IPv6 neighbour discovery, and replies to connections made **to** this machine, so RDP from Kasm and SSH keep working.
+What still works: the internet, DNS and DHCP from the local router, IPv6 neighbour discovery, and replies to connections made **to** this machine, so RDP from Kasm and SSH keep working. The Android phone (`tb-android`) gets the same limits: its traffic through the `waydroid0` bridge can't reach private networks either.
 
 | Option (or command) | What it does |
 |---|---|

@@ -96,6 +96,7 @@ tb-update                                # pull the latest version and upgrade e
 | `extras` | KeePassXC, Flameshot on Linux (bound to Print Screen and Super+Shift+S on GNOME), OBS Studio |
 | `messaging` | Telegram Desktop, Signal (x86_64), Element (Matrix) for research accounts |
 | `notes` | Obsidian, with the Cases folder set up as a vault (templates, Case.md, Results.md) |
+| `android` | Android phone (Waydroid) for mobile-only apps, used through `tb-android` *(Linux; opt-in, about 1 GB: `tb-update --only android`)* |
 | `lan` | LAN isolation (`tb-lan`): blocks connections from the VM to private networks *(Linux; on in VMs)* |
 | `vm` | QEMU guest agent, xrdp, clone-safe identity, `tb-seal` *(Linux only)* |
 
@@ -109,6 +110,7 @@ truebearing                # main menu
 ├── Username & email     # tb-username
 ├── Phone number         # tb-phone
 ├── Telegram             # tb-telegram
+├── Android phone (mobile apps)   # tb-android
 ├── Domain & infrastructure  # tb-domain
 ├── Media download       # tb-media
 ├── Capture web pages    # tb-archive
@@ -160,6 +162,7 @@ Secrets you type into a menu, such as session cookies, are redacted from `audit.
 - [Menus](docs/MENUS.md): what each menu option runs and produces
 - [Countries](docs/COUNTRIES.md): country searches, the resource list, and how to add a country
 - [Missing persons & CTFs](docs/MISSING-PERSONS.md): subject profile, timeline, findings log, ground rules
+- [Android phone](docs/ANDROID.md): mobile-only apps on Waydroid, screenshots and files into the case, a fresh phone per case
 - [Evidence & exhibits](docs/EVIDENCE.md): manifests, provenance, the tamper-evident audit log, exhibits, export
 - [Breach data & dark web](docs/BREACH-DARKWEB.md): sources, safety rules, API keys, Tor Browser on arm64
 - [Kasm & Proxmox](docs/KASM.md): running True Bearing as a brokered VM and building templates

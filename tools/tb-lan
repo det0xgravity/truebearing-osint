@@ -75,8 +75,19 @@ table $TABLE {
 		icmpv6 type { nd-router-solicit, nd-neighbor-solicit, nd-neighbor-advert, mld-listener-report, mld2-listener-report } accept comment "IPv6 needs these to work"
 		ip daddr @allow4 accept comment "tb-lan allow list"
 		ip6 daddr @allow6 accept comment "tb-lan allow list"
+		oifname "waydroid0" accept comment "the Android container (tb-android, Waydroid)"
 		ip daddr @private4 counter reject comment "truebearing: no connections to private networks"
 		ip6 daddr @private6 counter reject comment "truebearing: no connections to private networks"
+	}
+	chain forward {
+		type filter hook forward priority filter; policy accept;
+		# Android (Waydroid) reaches the network through this machine: the
+		# same limits apply to it
+		ct state established,related accept
+		iifname "waydroid0" ip daddr @allow4 accept comment "tb-lan allow list"
+		iifname "waydroid0" ip6 daddr @allow6 accept comment "tb-lan allow list"
+		iifname "waydroid0" ip daddr @private4 counter reject comment "truebearing: no connections from Android to private networks"
+		iifname "waydroid0" ip6 daddr @private6 counter reject comment "truebearing: no connections from Android to private networks"
 	}
 }
 EOF

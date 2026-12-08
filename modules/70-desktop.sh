@@ -10,6 +10,7 @@ TB_LAUNCHERS="truebearing|True Bearing|system-search|All True Bearing OSINT menu
 tb-missing|Missing Person|system-users|Subject profile, timeline from last seen, findings (CTF flags) with evidence
 tb-username|Username & Email|avatar-default|Find accounts by username or email
 tb-phone|Phone Number|call-start|Phone-number analysis, searches in every format, carrier, Telegram, numbers in files
+tb-android|Android Phone|phone|Mobile-only apps on an Android phone (Waydroid): screenshots and files to the case, fresh phone per case
 tb-telegram|Telegram|internet-chat|Collect public Telegram channels: posts, metadata, forward networks
 tb-domain|Domain Recon|network-workgroup|Subdomains, DNS, crawling, archives, lookalikes
 tb-media|Media Download|video-x-generic|Collect video, images, galleries and streams
