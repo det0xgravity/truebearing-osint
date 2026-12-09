@@ -152,13 +152,12 @@ Still untested: Proxmox/Kasm, Kali, Parrot, macOS. See CHANGELOG.md.
    edit-intake flows, and `tb-phone`'s Telegram check and Twilio lookup
    (written against the APIs' docs, Dec 2026; untested with real accounts).
 
-6. **Android phone (0.43.0) is untested on a real machine**: written
-   against Waydroid's docs, with stubbed tests only. Check in the Debian 13
-   arm64 VMs: binder loads with three devices (Debian's binder_linux has no
-   binderfs), `waydroid init` finds arm64 images, software rendering in UTM,
-   the Weston window on XFCE (`--backend=x11 --shell=kiosk`), adb at the
-   container's IP:5555, and that the forward rule stops Android reaching the
-   LAN. Planned next (Dec 2026): Google's Android emulator on macOS and on
+6. **Android phone (0.43.0)**: installs and opens in the maintainer's
+   Debian 13 XFCE arm64 VM (UTM, Dec 2026), so binder, the arm64 image,
+   rendering and the Weston window work there. Still unconfirmed: adb
+   screenshots and file copies, APK installs, erasing the phone, the forward
+   rule stopping Android reaching the LAN, GNOME Wayland (direct, no Weston),
+   Ubuntu, Kali, x86_64. Planned next (Dec 2026): Google's Android emulator on macOS and on
    x86_64 Linux with KVM, behind the same tb-android menu through adb; the
    maintainer's notes are in the untracked `Android Emulation.md`.
 
