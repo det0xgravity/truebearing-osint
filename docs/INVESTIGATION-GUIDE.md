@@ -24,10 +24,12 @@ For diving straight in. Each step links to the full explanation for when you nee
 **Open the case**
 - [ ] **Switch / create case**: a new name, answer **Yes**, fill in reference, who authorised it, lawful basis, scope, review date ([2](#2-open-the-case))
 - [ ] Case → **Add a note**: what you were asked to do, and your plan ([3.1](#31-write-your-first-contemporaneous-note))
+- [ ] The **mind map** opens in Obsidian: write what you have on cards, one identifier per line ([3.4](#34-the-mind-map-where-every-search-starts))
 - [ ] Missing person? **Missing person** → **Subject profile** ([3.2](#32-the-subject-profile-missing-person-cases))
 
 **Collect**
-- [ ] Run the menus that fit your identifiers: **Username & email**, **Phone number**, **Telegram**, **Domain & infrastructure**, **Photo geolocation**, **Country search**… ([4](#4-collect))
+- [ ] **Mind map** → **Search something on the map**; put what the status note lists on the map (or in *Not deemed relevant*); repeat until it says **All avenues exhausted** ([3.4](#34-the-mind-map-where-every-search-starts))
+- [ ] Other menus that fit the case: **Photo geolocation**, **Country search**, **Media download**… ([4](#4-collect))
 - [ ] Found something you'll rely on? **Capture web pages** now, and answer **Yes** to recording it as an exhibit ([4.3](#43-capture-what-matters-as-you-find-it), [5](#5-seal-and-record-evidence))
 - [ ] **Don't:** contact anyone, follow, like, join groups, or upload victims' photos to websites
 - [ ] Note each decision in Case → **Add a note**, starting with `DECISION:`
@@ -185,11 +187,27 @@ For each line of enquiry you want to track, add a **Lead** (Notes → **New note
 
 📷 *Case.md: case details, counts, findings table, latest results, and the Summary / Analysis / Next steps you wrote below.*
 
+### 3.4 The mind map: where every search starts
+
+A new case opens its **mind map** in Obsidian (`Mind map.canvas`, Obsidian's built-in Canvas). The case runs as a loop around it:
+
+1. **Write what you have** on cards: double-click the canvas, one identifier per line: a username, an email, a phone number (`+44…`), a domain, a URL. Write `name: Jane Doe` for a person's name and `@JaneD` for a username with capitals: a plain capitalised word such as *Suspect* is read as a label, not searched. You can drag Account and Person notes onto the map too; an account's username counts.
+2. **Search it**: main menu → **Mind map** → **Search something on the map** lists every identifier with the searches still to run on it. Pick one: the right menu opens with the identifier filled in. Check it and confirm.
+3. **Add what you find**: the **status note** on the map (*Mind map status*, refreshed after every search) lists the searches still to run and the **finds not yet on the map**: emails, phone numbers, usernames and domains the tools reported. Put the ones that matter on the map, and connect related cards with labelled arrows (*owns*, *same photo as*, *posted from*).
+4. **Set aside what doesn't matter**: drag it into the **Not deemed relevant** group. Several finds can share one card, one per line. It stays on the map, so the record shows it was seen and set aside.
+5. **Pivot** on the new cards and repeat, until the status note says **All avenues exhausted**: every identifier searched, every find either on the map or in *Not deemed relevant*.
+
+Colour a card **green** when you've finished with it without running every search (for example, a breach search your lawful basis doesn't cover). Optional searches, such as Telegram for a username, never hold up *exhausted*.
+
+The map is for thinking, not for the report: an arrow on it is your working assumption. What you rely on goes into **findings** ([7](#7-write-findings)), graded and backed by sealed evidence.
+
+📷 *Mind map: a few cards with arrows, the Start here card, the status note on the right, and the Not deemed relevant group.*
+
 ---
 
 ## 4. Collect
 
-Work outwards from what you were given: **identifiers → accounts → content → places and times**. After every search:
+Work outwards from what you were given: **identifiers → accounts → content → places and times**. Start the identifier searches from the mind map ([3.4](#34-the-mind-map-where-every-search-starts)), so the map keeps track of what's been searched and what's left. After every search:
 
 - the result folder is sealed and logged automatically;
 - a **result note** appears in Obsidian under `Results/`, with **Highlights** at the top;

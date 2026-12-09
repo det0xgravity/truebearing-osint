@@ -26,6 +26,9 @@ Commands:
   from-flag CASEDIR FLAG_ID      a lead Finding from a flag logged in Missing person → Log a finding
   close-check CASEDIR            what still needs doing before the case is closed
   integrity CASEDIR              check the notes, audit log and exhibits
+  map CASEDIR                    create the case's mind map if it has none, refresh its status note
+  map-searches CASEDIR           searches for what's on the mind map (TSV: kind, value, label, tool, option, required, done)
+  map-summary CASEDIR            one line: what's left on the mind map, or "all avenues exhausted"
 
 Working notes are editable. The tamper-evident record stays in notes.md
 (Case → Add a note), audit.log and the sealed result folders.
@@ -867,7 +870,7 @@ def auto_block(case_dir, agg=None):
 |---|---|---|---|---|---|---|---|
 | {len(rows)} | {len([1 for k in agg if k[0] != 'url'])} | {len(people)} | {len(accounts)} | {len(orgs)} | {len(places)} | {len(open_leads)} | {cell(last)} |
 
-{wlink(vpath(case_dir, 'Chronology'), 'Chronology')} · {wlink(vpath(case_dir, 'Selectors'), 'Selectors')} · {wlink(vpath(case_dir, 'Accounts'), 'Accounts (tool hits)')} · {wlink(vpath(case_dir, 'Link chart.canvas'), 'Link chart')} · {wlink(vpath(case_dir, 'Results'), 'All results')} · {wlink(vpath(case_dir, 'Handover'), 'Handover')}"""]
+{wlink(vpath(case_dir, MIND_MAP), 'Mind map')} ({wlink(vpath(case_dir, MAP_STATUS), 'status')}) · {wlink(vpath(case_dir, 'Chronology'), 'Chronology')} · {wlink(vpath(case_dir, 'Selectors'), 'Selectors')} · {wlink(vpath(case_dir, 'Accounts'), 'Accounts (tool hits)')} · {wlink(vpath(case_dir, 'Link chart.canvas'), 'Link chart')} · {wlink(vpath(case_dir, 'Results'), 'All results')} · {wlink(vpath(case_dir, 'Handover'), 'Handover')}"""]
     if rows:
         b.append("## Latest results\n\n| When (UTC) | Tool | Target |\n|---|---|---|\n" + "\n".join(
             f"| {cell(w)} | {cell(t)} | {wlink(vpath(case_dir, 'Results', n[:-3]), tg or n[:-3], True)} |" for w, t, tg, n in rows[:12])
@@ -1618,7 +1621,310 @@ def update_hub_pages(case_dir):
     write(os.path.join(case_dir, "Selectors.md"), selectors_page(case_dir, agg))
     write(os.path.join(case_dir, "Accounts.md"), accounts_page(case_dir, acc))
     write_canvas(case_dir, agg)
+    if os.path.exists(os.path.join(case_dir, MIND_MAP)):
+        write_map_status(case_dir, agg, acc)
     return agg
+
+
+# --- the mind map: the investigator's own canvas drives the search loop ---------------------------
+# The investigator writes what they know on Mind map.canvas (Obsidian's core Canvas), searches it
+# with the tools (Mind map → Search something on the map), and adds what they find. True Bearing only
+# READS the map (Obsidian saves it too, so writing would clash): it writes "Mind map status.md",
+# embedded in the map, with the searches still to run and the finds not yet placed on the map.
+MIND_MAP = "Mind map.canvas"
+MAP_STATUS = "Mind map status"
+DISMISS_GROUPS = ("not deemed relevant", "not relevant")
+DONE_COLOR = "4"                    # a green card: the investigator has finished with it
+MAP_KINDS = ("username", "email", "phone", "domain", "url", "telegram", "onion", "crypto", "ip", "coordinates", "name")
+KIND_ALIASES = {"user": "username", "handle": "username", "mail": "email", "e-mail": "email", "tel": "phone",
+                "mobile": "phone", "site": "domain", "website": "url", "link": "url", "wallet": "crypto",
+                "btc": "crypto", "eth": "crypto", "location": "coordinates", "coords": "coordinates", "person": "name"}
+# kind → searches: (label results are saved under, menu tool, its menu option, needed before "exhausted")
+MAP_SEARCHES = {
+    "username": [("Username search", "tb-username", "Username search", True), ("Breach data", "tb-breach", "Username", True),
+                 ("Telegram", "tb-telegram", "Look up", False)],
+    "email": [("Email search", "tb-username", "Email search", True), ("Breach data", "tb-breach", "Email address", True),
+              ("Google account", "tb-username", "Google account", False)],
+    "phone": [("Phone number", "tb-phone", "Analyse a number", True), ("Breach data", "tb-breach", "Phone number", False),
+              ("Telegram", "tb-phone", "Telegram account", False)],
+    "domain": [("Domain recon", "tb-domain", "WHOIS, RDAP", True), ("Breach data", "tb-breach", "Domain", False),
+               ("Domain recon", "tb-domain", "Full subdomain recon", False)],
+    "telegram": [("Telegram", "tb-telegram", "Look up", True)],
+    "onion": [("Dark web", "tb-darkweb", "Fetch an onion page", True)],
+    "url": [("Page capture", "tb-archive", "Capture one page", False)],
+    "name": [("Username variants", "tb-username", "Generate username", False)],
+}
+MAP_HELP = """## Start here
+
+1. **Write what you have** on cards (double-click the canvas): one identifier per line, e.g. a username, an email, a phone number (+44…), a domain, a URL. Write `name: Jane Doe` for a person's name, and `@JaneD` for a username with capitals (a plain capitalised word is read as a label).
+2. **Search it**: True Bearing → **Mind map** → *Search something on the map*. Each search opens with the value filled in.
+3. **Add what you find** as new cards, and connect related cards with arrows (label them: *owns*, *same photo as*). New finds the tools spotted show up in the status note →
+4. **Pivot**: search the new cards, and repeat until the status note says **all avenues exhausted**.
+
+- A lead that doesn't matter: drag it into the **Not deemed relevant** group.
+- Finished with a card early: colour it **green**.
+- Drag notes in too (Accounts, People): an account's username counts as an identifier."""
+
+
+COMMON_TLDS = {"com", "net", "org", "info", "biz", "edu", "gov", "mil", "int", "io", "app", "dev", "xyz", "online", "site",
+               "shop", "store", "tech", "club", "live", "top", "pro", "blog", "media", "news", "agency", "company", "email",
+               "group", "network", "website", "space", "world", "life", "today", "cloud", "page", "link", "social", "ltd",
+               "llc", "inc", "law", "art", "design", "studio", "global", "digital", "solutions", "services", "onion"}
+
+
+def map_kind(text):
+    """(kind, normalised value) for one line written on the map, or ("", "")."""
+    t = re.sub(r"^\s*(?:[-*+]\s+|\d+[.)]\s+|>\s*)", "", str(text)).strip().strip("*_`").strip()
+    if not t or t.startswith("#") or len(t) > 300:
+        return "", ""
+    m = re.match(r"^([A-Za-z-]{2,12})\s*:\s*(.+)$", t)
+    if m and not t.lower().startswith(("http:", "https:")):
+        k = m.group(1).lower()
+        k = KIND_ALIASES.get(k, k)
+        if k in MAP_KINDS:
+            v = m.group(2).strip()
+            if k == "name":
+                return ("name", re.sub(r"\s+", " ", v)) if 2 <= len(v) <= 120 else ("", "")
+            return (k, norm(k, v)) if norm(k, v) else ("", "")
+    low = t.lower()
+    if low.startswith(("http://", "https://")):
+        host = urllib.parse.urlsplit(low).hostname or ""
+        if host.endswith(".onion"):
+            return ("onion", host) if RX["onion"].fullmatch(host) else ("", "")
+        tg = re.match(r"https?://(?:www\.)?t\.me/([\w]{4,64})/?$", low)
+        if tg:
+            return "telegram", tg.group(1)
+        return ("url", norm("url", t)) if norm("url", t) else ("", "")
+    if RX["email"].fullmatch(t):
+        return "email", norm("email", t)
+    if RX["onion"].fullmatch(low):
+        return "onion", low
+    if re.fullmatch(r"-?\d{1,2}\.\d+\s*,\s*-?\d{1,3}\.\d+", t) and norm("coordinates", t.replace(" ", "")):
+        return "coordinates", norm("coordinates", t.replace(" ", ""))
+    if RX["ip"].fullmatch(t):
+        return "ip", t
+    if re.fullmatch(r"\+?[\d ().-]{8,22}", t) and norm("phone", t):
+        return "phone", norm("phone", t)
+    if RX["crypto"].fullmatch(t) and norm("crypto", t):
+        return "crypto", norm("crypto", t)
+    if "." in t and norm("domain", t) and (len(t.rsplit(".", 1)[1]) == 2 or t.rsplit(".", 1)[1].lower() in COMMON_TLDS):
+        return "domain", norm("domain", t)              # j.doe or jane.smith stay usernames
+    if t.startswith("@") and norm("username", t):
+        return "username", norm("username", t)
+    # A bare word is a username when it looks like one: digits, _ . or -, or all lower case.
+    # "Suspect" or "Employer" is a label; write @Name or "username: Name" for a capitalised one.
+    if (re.fullmatch(r"[\w.-]{3,64}", t) and not t.isdigit() and norm("username", t)
+            and (re.search(r"[\d_.-]", t) or t == t.lower())):
+        return "username", norm("username", t)
+    return "", ""
+
+
+def same_value(kind, a, b):
+    if kind == "phone":
+        return a.lstrip("+") == b.lstrip("+")
+    return a.lower() == b.lower()
+
+
+def map_items(case_dir):
+    """Everything the investigator has put on the map: [{kind, value, dismissed, done, node}]."""
+    path = os.path.join(case_dir, MIND_MAP)
+    try:
+        data = json.loads(read_text(path, 16 * 1024 * 1024) or "{}")
+    except ValueError:
+        return None                                    # mid-save or hand-broken: try again later
+    nodes = [n for n in data.get("nodes", []) if isinstance(n, dict)]
+    groups = [n for n in nodes if n.get("type") == "group"
+              and str(n.get("label", "")).strip().lower() in DISMISS_GROUPS]
+    def inside(n, g):
+        try:
+            cx, cy = n["x"] + n["width"] / 2, n["y"] + n["height"] / 2
+            return g["x"] <= cx <= g["x"] + g["width"] and g["y"] <= cy <= g["y"] + g["height"]
+        except (KeyError, TypeError):
+            return False
+    root = os.path.dirname(os.path.abspath(case_dir))
+    items = []
+    for n in nodes:
+        if str(n.get("id", "")).startswith("tb-") or n.get("type") == "group":
+            continue
+        lines = []
+        if n.get("type") == "text":
+            lines = str(n.get("text", "")).splitlines()
+        elif n.get("type") == "link":
+            lines = [str(n.get("url", ""))]
+        elif n.get("type") == "file" and str(n.get("file", "")).endswith(".md"):
+            p = props(os.path.join(root, str(n["file"])))
+            if str(p.get("username") or "").strip():
+                lines.append("username: " + str(p["username"]))
+            if str(p.get("url") or "").strip():
+                lines.append(str(p["url"]))
+        dismissed = any(inside(n, g) for g in groups)
+        for line in lines:
+            k, v = map_kind(line)
+            if k:
+                items.append({"kind": k, "value": v, "dismissed": dismissed,
+                              "done": str(n.get("color", "")) == DONE_COLOR, "node": n.get("id", "")})
+    seen, out = set(), []
+    for it in items:                                  # the same value on two cards counts once
+        key = (it["kind"], it["value"].lstrip("+").lower())
+        if key in seen:
+            for o in out:
+                if (o["kind"], o["value"].lstrip("+").lower()) == key:
+                    o["dismissed"] = o["dismissed"] and it["dismissed"]
+                    o["done"] = o["done"] or it["done"]
+            continue
+        seen.add(key)
+        out.append(it)
+    return out
+
+
+def map_searches(case_dir, items):
+    """[(item, label, tool, option, required, done)] for every item still in play."""
+    ran = {}
+    for w, t, tg, n in results_index(case_dir):
+        ran.setdefault(t.split(":")[0], []).append(tg.lower())
+    def was_run(label, kind, value):
+        v = value.lstrip("+").lower() if kind == "phone" else value.lower()
+        for tg in ran.get(label, []):
+            words = tg.split()                            # a search can cover several targets
+            for w in words + [tg.replace(" ", "")]:
+                w = w.lstrip("@+")
+                if w == v or w.endswith("-" + v):         # tb-telegram saves "user-<name>"
+                    return True
+        return False
+    out = []
+    for it in items:
+        if it["dismissed"]:
+            continue
+        for label, tool, option, required in MAP_SEARCHES.get(it["kind"], []):
+            done = it["done"] or was_run(label, it["kind"], it["value"])
+            out.append((it, label, tool, option, required, done))
+    return out
+
+
+def map_state(case_dir, agg=None, acc=None):
+    items = map_items(case_dir)
+    if items is None:
+        return None
+    agg = all_selectors(case_dir) if agg is None else agg
+    acc = accounts_from_hits(agg) if acc is None else acc
+    searches = map_searches(case_dir, items)
+    todo = [s for s in searches if s[4] and not s[5]]
+    finds = []
+    for (k, v), a in sorted(agg.items(), key=lambda x: (-len(x[1]["tools"]), x[0])):
+        if not a["tools"] or k == "url":                  # only searched, or a profile link (see Accounts)
+            continue
+        kinds = ("username", "telegram") if k in ("username", "telegram") else (k,)
+        if any(it["kind"] in kinds and same_value(k, it["value"], v) for it in items):
+            continue
+        finds.append((k, v, a))
+    active = [it for it in items if not it["dismissed"]]
+    return {"items": items, "active": active, "searches": searches, "todo": todo, "finds": finds, "accounts": acc,
+            "exhausted": bool(active) and not todo and not finds}
+
+
+def map_status_page(case_dir, st):
+    name = os.path.basename(os.path.abspath(case_dir))
+    out = [f"---\ntype: index\ntags: [mind-map]\n---\n# Mind map status: {cell(name)}\n\n{MARK}\n"]
+    if st is None:
+        return "\n".join(out) + "\nThe mind map couldn't be read just now (it may have been mid-save). It's checked again after the next search.\n"
+    if not st["active"]:
+        out.append("> [!todo] Nothing on the map yet\n> Write what you have on cards: a username, email, phone number, domain or URL, "
+                   "one per line. Then True Bearing → **Mind map** → *Search something on the map*.")
+    elif st["exhausted"]:
+        out.append("> [!success] All avenues exhausted\n> Every identifier on the map has been searched, and every find the "
+                   "tools reported is on the map or in *Not deemed relevant*. Add anything new to keep going.")
+    else:
+        out.append(f"> [!todo] {len(st['todo'])} search{'es' if len(st['todo']) != 1 else ''} to run · "
+                   f"{len(st['finds'])} find{'s' if len(st['finds']) != 1 else ''} to review\n"
+                   "> Run searches from True Bearing → **Mind map** → *Search something on the map*. Put finds that matter on "
+                   "the map, and the rest in *Not deemed relevant*.")
+    if st["todo"]:
+        rows = {}
+        for it, label, tool, option, req, done in st["searches"]:
+            r = rows.setdefault((it["kind"], it["value"]), {"todo": [], "optional": [], "done": []})
+            (r["done"] if done else r["todo"] if req else r["optional"]).append(label)
+        lines = ["## Searches to run", "", "| On the map | Kind | To run | Optional | Done |", "|---|---|---|---|---|"]
+        for (k, v), r in rows.items():
+            if r["todo"]:
+                lines.append(f"| {code(v, 80)} | {k} | {cell(', '.join(dict.fromkeys(r['todo'])))} | "
+                             f"{cell(', '.join(dict.fromkeys(r['optional']))) or '—'} | {cell(', '.join(dict.fromkeys(r['done']))) or '—'} |")
+        out.append("\n".join(lines))
+    if st["finds"]:
+        lines = ["## Finds not yet on the map", "",
+                 "Identifiers the tools reported that aren't on the map. Add the ones that matter; drag the rest into *Not deemed relevant* (several per card is fine, one per line).",
+                 "", "| Found | Kind | Seen by | In |", "|---|---|---|---|"]
+        for k, v, a in st["finds"][:200]:
+            notes = " ".join(wlink(vpath(case_dir, "Results", n[:-3]), f"{i + 1}", True)
+                             for i, n in enumerate(sorted(a["notes"])[:4]) if n)
+            lines.append(f"| {code(v, 100)} | {k} | {cell(', '.join(sorted(a['tools'])), 80)} | {notes} |")
+        if len(st["finds"]) > 200:
+            lines.append(f"\n{len(st['finds']) - 200} more: see {wlink(vpath(case_dir, 'Selectors'), 'Selectors')}.")
+        out.append("\n".join(lines))
+    if st["accounts"]:
+        out.append(f"**Accounts found**: {len(st['accounts'])} profile{'s' if len(st['accounts']) != 1 else ''} from username searches, "
+                   f"listed in {wlink(vpath(case_dir, 'Accounts'), 'Accounts')}. Put the ones that matter on the map.")
+    nd = sum(1 for it in st["items"] if it["dismissed"])
+    out.append(f"*On the map: {len(st['active'])} identifier{'s' if len(st['active']) != 1 else ''} in play"
+               + (f", {nd} not deemed relevant" if nd else "") + f". Updated {utc()}.*")
+    return "\n\n".join(out) + "\n"
+
+
+def write_map_status(case_dir, agg=None, acc=None):
+    path = os.path.join(case_dir, MAP_STATUS + ".md")
+    text = map_status_page(case_dir, map_state(case_dir, agg, acc))
+    old = read_text(path, 4 * 1024 * 1024) if os.path.exists(path) else ""
+    if re.sub(r"Updated [^.]*\.", "", old) != re.sub(r"Updated [^.]*\.", "", text):
+        write(path, text)                                 # unchanged: leave it, so Obsidian doesn't redraw
+
+
+def new_map(case_dir):
+    """The starting canvas: instructions, the status note, and the Not deemed relevant group."""
+    return {"nodes": [
+        {"id": "tb-start", "type": "text", "text": MAP_HELP, "x": -760, "y": -420, "width": 640, "height": 560, "color": "5"},
+        {"id": "tb-status", "type": "file", "file": vpath(case_dir, MAP_STATUS) + ".md",
+         "x": 840, "y": -420, "width": 720, "height": 960},
+        {"id": "tb-dismissed", "type": "group", "label": "Not deemed relevant", "x": -760, "y": 260, "width": 640,
+         "height": 420, "color": "1"}], "edges": []}
+
+
+def cmd_map(case_dir):
+    """Create the mind map if the case has none (never replace one), refresh its status note; print its path."""
+    path = os.path.join(case_dir, MIND_MAP)
+    with case_lock(case_dir):
+        if not os.path.exists(path):
+            write(path, json.dumps(new_map(case_dir), indent=1))
+        write_map_status(case_dir)
+    print(path)
+    return 0
+
+
+def cmd_map_searches(case_dir):
+    """Searches for the menu, one per line: kind, value, label, tool, option, required (1/0), done (1/0)."""
+    if not os.path.exists(os.path.join(case_dir, MIND_MAP)):
+        return 0
+    items = map_items(case_dir) or []
+    for it, label, tool, option, req, done in map_searches(case_dir, items):
+        v = it["value"].replace("\t", " ").replace("\n", " ")
+        print("\t".join([it["kind"], v, label, tool, option, "1" if req else "0", "1" if done else "0"]))
+    return 0
+
+
+def cmd_map_summary(case_dir):
+    if not os.path.exists(os.path.join(case_dir, MIND_MAP)):
+        print("No mind map yet.")
+        return 0
+    st = map_state(case_dir)
+    if st is None:
+        print("The mind map couldn't be read (it may be mid-save): try again.")
+    elif not st["active"]:
+        print("Nothing on the map yet: write what you have on cards in Obsidian.")
+    elif st["exhausted"]:
+        print(f"All avenues exhausted: {len(st['active'])} identifiers on the map, every search run, every find reviewed.")
+    else:
+        s = lambda n, w: f"{n} {w}{'' if n == 1 else ('es' if w.endswith('h') else 's')}"
+        print(f"{s(len(st['todo']), 'search')} to run, {s(len(st['finds']), 'find')} to review "
+              f"({s(len(st['active']), 'identifier')} on the map).")
+    return 0
 
 
 # --- chronology, handover, highlights ------------------------------------------------------------
@@ -2264,7 +2570,8 @@ def main(argv):
             "result": (cmd_result, 2), "refresh": (cmd_refresh, 1), "new": (cmd_new, 3), "uri": (cmd_uri, 1),
             "report-sections": (cmd_report_sections, 2), "findings-hash": (cmd_findings_hash, 1),
             "discount": (cmd_discount, 3), "integrity": (cmd_integrity, 1), "review-hashes": (cmd_review_hashes, 1),
-            "close-check": (cmd_close_check, 1), "from-flag": (cmd_from_flag, 2)}
+            "close-check": (cmd_close_check, 1), "from-flag": (cmd_from_flag, 2),
+            "map": (cmd_map, 1), "map-searches": (cmd_map_searches, 1), "map-summary": (cmd_map_summary, 1)}
     if len(argv) < 2 or argv[1] not in cmds or len(argv) - 2 != cmds[argv[1]][1]:
         print(__doc__)
         return 2

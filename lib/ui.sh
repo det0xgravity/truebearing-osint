@@ -357,3 +357,36 @@ if [ "${TB_UI:-}" = script ]; then
   ui_notify()   { printf '[ui_notify] %s\n' "$1" >&2; }
   ui_reveal()   { printf '[ui_reveal] %s\n' "$1" >&2; }
 fi
+
+# --- searches started from the mind map ---------------------------------------------------
+# tb-mindmap starts a menu with TB_PIVOT=<file> holding "pick=<option prefix>" and
+# "value=<identifier>". The menu's matching option is chosen for the investigator,
+# and the next text box opens with the identifier filled in: they still see it and
+# confirm it. Each is used once. The file, not a variable, records that, because
+# $(ui_list …) runs in a subshell.
+if [ -n "${TB_PIVOT:-}" ] && [ -f "$TB_PIVOT" ]; then
+  eval "_ui_list_base() $(declare -f ui_list | sed 1d)"
+  eval "_ui_entry_base() $(declare -f ui_entry | sed 1d)"
+  _ui_pivot_get()  { sed -n "s/^$1=//p" "$TB_PIVOT" 2>/dev/null | head -1; }
+  _ui_pivot_drop() { local t; t=$(grep -v "^$1=" "$TB_PIVOT" 2>/dev/null); printf '%s\n' "$t" > "$TB_PIVOT"; }
+  ui_list() {
+    local want o
+    want=$(_ui_pivot_get pick)
+    if [ -n "$want" ]; then
+      for o in "${@:2}"; do
+        case "$o" in "$want"*) _ui_pivot_drop pick; printf '%s\n' "$o"; return 0 ;; esac
+      done
+    fi
+    _ui_list_base "$@"
+  }
+  ui_entry() {
+    local v
+    v=$(_ui_pivot_get value)
+    if [ -n "$v" ] && [ -z "$(_ui_pivot_get pick)" ]; then
+      _ui_pivot_drop value
+      _ui_entry_base "$1" "$v"
+      return
+    fi
+    _ui_entry_base "$@"
+  }
+fi

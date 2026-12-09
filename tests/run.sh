@@ -677,6 +677,63 @@ else
   printf 'general\n' > "$XDG_CONFIG_HOME/truebearing/active_case"
 fi
 
+section "Mind map"
+MC="$W/data/Cases/mindmap-case"; mkdir -p "$MC"; echo '{"status":"open"}' > "$MC/case.json"
+python3 "$R/lib/tb_vault.py" map "$MC" > /dev/null
+check "a case's mind map starts with instructions, its status note and a Not deemed relevant group" \
+  "grep -q 'Start here' '$MC/Mind map.canvas' && grep -q 'Not deemed relevant' '$MC/Mind map.canvas' && grep -q 'Nothing on the map yet' '$MC/Mind map status.md'"
+check "map cards are read as identifiers; labels and capitalised words aren't" \
+  "python3 -c 'import sys; sys.path.insert(0, \"$R/lib\"); import tb_vault as v
+want = {\"jdoe1987\": (\"username\", \"jdoe1987\"), \"Suspect\": (\"\", \"\"), \"J.Doe\": (\"username\", \"j.doe\"), \"jane@example.com\": (\"email\", \"jane@example.com\"),
+        \"+44 7911 123456\": (\"phone\", \"+447911123456\"), \"example.co.uk\": (\"domain\", \"example.co.uk\"), \"https://t.me/somechannel\": (\"telegram\", \"somechannel\"),
+        \"name: Jane Doe\": (\"name\", \"Jane Doe\"), \"## Heading\": (\"\", \"\")}
+sys.exit(any(v.map_kind(k) != w for k, w in want.items()))'"
+python3 - "$MC/Mind map.canvas" <<'EOF2'
+import json, sys
+p = sys.argv[1]; d = json.load(open(p))
+d["nodes"].append({"id": "c1", "type": "text", "text": "jdoe1987\nSuspect", "x": 0, "y": 0, "width": 250, "height": 100})
+json.dump(d, open(p, "w"))
+EOF2
+python3 "$R/lib/tb_vault.py" map "$MC" > /dev/null
+check "an identifier on the map lists its searches" \
+  "python3 '$R/lib/tb_vault.py' map-searches '$MC' | grep -q '^username	jdoe1987	Username search	tb-username	Username search	1	0$' && ! python3 '$R/lib/tb_vault.py' map-searches '$MC' | grep -qi suspect"
+mkdir -p "$MC/domain/jdoe-shop.com_20261208-121000"; printf 'Registrant email: owner@jdoe-shop.com\nPhone: +1 613 555 0142\n' > "$MC/domain/jdoe-shop.com_20261208-121000/rdap.txt"
+for d in username/jdoe1987_20261208-120000 breach/jdoe1987_20261208-120500; do mkdir -p "$MC/$d"; : > "$MC/$d/console.log"; done
+for d in "$MC"/username/* "$MC"/breach/* "$MC"/domain/*; do python3 "$R/lib/tb_vault.py" result "$MC" "$d" > /dev/null; done
+check "searches run on it are ticked off, and the tools' finds are listed for review" \
+  "! grep -q '| .jdoe1987. | username | Username search' '$MC/Mind map status.md' && grep -q 'owner@jdoe-shop.com' '$MC/Mind map status.md' && grep -q '+16135550142' '$MC/Mind map status.md'"
+python3 - "$MC/Mind map.canvas" <<'EOF2'
+import json, sys
+p = sys.argv[1]; d = json.load(open(p))
+d["nodes"].append({"id": "c2", "type": "text", "text": "owner@jdoe-shop.com", "x": 300, "y": 0, "width": 250, "height": 60, "color": "4"})
+d["nodes"].append({"id": "c3", "type": "text", "text": "+1 613 555 0142", "x": -700, "y": 300, "width": 250, "height": 60})
+json.dump(d, open(p, "w"))
+EOF2
+check "finds placed on the map or in Not deemed relevant, and green cards, leave all avenues exhausted" \
+  "python3 '$R/lib/tb_vault.py' map-summary '$MC' | grep -q '^All avenues exhausted'"
+python3 "$R/lib/tb_vault.py" map "$MC" > /dev/null
+check "an existing map is never replaced" "grep -q owner@jdoe-shop.com '$MC/Mind map.canvas'"
+mkdir -p "$W/pivbin"
+cat > "$W/pivbin/tb-breach" <<'EOF2'
+#!/usr/bin/env bash
+. "$TB_HOME/lib/ui.sh"
+c=$(ui_list "Breach data" "Email address" "Username" "Domain") || exit 1
+v=$(ui_entry "Value:") || exit 1
+echo "STUB chose=$c value=$v"
+EOF2
+chmod +x "$W/pivbin/tb-breach"
+printf 'mindmap-case\n' > "$XDG_CONFIG_HOME/truebearing/active_case"
+python3 - "$MC/Mind map.canvas" <<'EOF2'
+import json, sys
+p = sys.argv[1]; d = json.load(open(p))
+d["nodes"].append({"id": "c4", "type": "text", "text": "newpivot42", "x": 600, "y": 0, "width": 250, "height": 60})
+json.dump(d, open(p, "w"))
+EOF2
+PATH="$W/pivbin:$PATH" menu tb-mindmap "Search" "newpivot42  →  Breach data" "<default>"
+check "a search from the map opens the tool's matching option with the identifier filled in" \
+  "grep -q 'STUB chose=Username value=newpivot42' '$W/out.txt' && grep -q 'search from the mind map: tb-breach (Username)' '$MC/audit.log'"
+printf 'general\n' > "$XDG_CONFIG_HOME/truebearing/active_case"
+
 section "Installer module selection"
 I="$W/inst"; mkdir -p "$I/modules" "$I/bin" "$I/home"
 cp "$R/install.sh" "$I/" && cp -R "$R/lib" "$I/"

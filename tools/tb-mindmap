@@ -1,0 +1,92 @@
+#!/usr/bin/env bash
+# tb-mindmap — the case's mind map: the investigator writes what they know on
+# Mind map.canvas in Obsidian, searches it from here (each search opens with the
+# identifier filled in), adds what they find, and repeats until the map's status
+# note says every avenue is exhausted.
+# Usage: tb-mindmap [open|search|status]   (no argument: a menu)
+# shellcheck source=../lib/ui.sh
+. "${TB_HOME:-$HOME/.local/share/truebearing}/lib/ui.sh"
+
+case_dir=$(tb_case_dir)
+
+have_obsidian() {
+  tb_cmd obsidian && return 0
+  if ui_mac; then [ -d "${TB_OBSIDIAN_APP:-/Applications/Obsidian.app}" ]
+  else flatpak info md.obsidian.Obsidian >/dev/null 2>&1; fi
+}
+
+# Creates the map if this case has none (an existing map is never replaced)
+map_file() { tb_vault map "$case_dir"; }
+
+open_map() {
+  local f
+  f=$(map_file) || { ui_error "The mind map couldn't be created in $case_dir"; return 1; }
+  tb_vault case "$case_dir" >/dev/null       # its status note and the case dashboard are current
+  if ! have_obsidian; then
+    ui_error "The mind map opens in Obsidian, which isn't installed. Install it with: tb-update --only notes
+The map is $f"
+    return 1
+  fi
+  tb_audit tb-mindmap "mind map" "opened in Obsidian"
+  ui_reveal "$(tb_vault uri "$f")"
+}
+
+search() {
+  local list pick line kind value label tool option req ran pivot old_ifs opts="" n=0
+  map_file >/dev/null || exit 1
+  list=$(tb_vault map-searches "$case_dir")
+  # Searches still to run: the ones the "exhausted" check needs first, then optional ones
+  while IFS="$(printf '\t')" read -r kind value label tool option req ran; do
+    [ -n "$kind" ] && [ "$ran" = 0 ] || continue
+    if [ "$req" = 1 ]; then line="$value  →  $label"; else line="$value  →  $label (optional)"; fi
+    opts="$opts$req	$line	$kind	$value	$tool	$option
+"
+    n=$((n + 1))
+  done <<EOF
+$list
+EOF
+  if [ $n = 0 ]; then
+    ui_info "$(tb_vault map-summary "$case_dir")
+
+Add new identifiers to the mind map in Obsidian (Mind map → Open the mind map)."
+    return 0
+  fi
+  opts=$(printf '%s' "$opts" | sort -t "$(printf '\t')" -k1,1r -s)
+  # one line per option, in that order, for the dialog
+  old_ifs=$IFS; IFS='
+'; set -f
+  # shellcheck disable=SC2046  # one dialog option per line
+  pick=$(ui_list "Search something on the mind map ($(tb_vault map-summary "$case_dir"))" \
+    $(printf '%s\n' "$opts" | cut -f2)) || { IFS=$old_ifs; set +f; return 0; }
+  IFS=$old_ifs; set +f
+  line=$(printf '%s\n' "$opts" | awk -F '\t' -v p="$pick" '$2 == p { print; exit }')
+  [ -n "$line" ] || return 0
+  value=$(printf '%s' "$line" | cut -f4); tool=$(printf '%s' "$line" | cut -f5); option=$(printf '%s' "$line" | cut -f6)
+  tb_cmd "$tool" || { ui_error "$tool isn't installed."; return 1; }
+  pivot=$(umask 077; mktemp "${TMPDIR:-/tmp}/tb-pivot.XXXXXX") || return 1
+  printf 'pick=%s\nvalue=%s\n' "$option" "$value" > "$pivot"
+  tb_audit tb-mindmap "$value" "search from the mind map: $tool ($option)"
+  TB_PIVOT="$pivot" TB_FROM_MAIN=1 "$tool"
+  rm -f "$pivot"
+  tb_vault case "$case_dir" >/dev/null       # the map's status note now shows this search and its finds
+  printf '\n%s\n' "$(tb_vault map-summary "$case_dir")"
+  printf 'Back in Obsidian, the status note on the map lists what this search found.\n'
+  tb_pause
+}
+
+case "${1:-}" in
+  open)   open_map ;;
+  search) search ;;
+  status) map_file >/dev/null && tb_vault map-summary "$case_dir" ;;
+  "")
+    pick=$(ui_list "Mind map: case $(tb_case) — $(map_file >/dev/null && tb_vault map-summary "$case_dir")" \
+      "Search something on the map" \
+      "Open the mind map in Obsidian" \
+      "What's left?") || exit 0
+    case "$pick" in
+      Search*) search ;;
+      Open*)   open_map ;;
+      What*)   r=$(tb_vault map-summary "$case_dir"); printf '%s\n' "$r"; ui_info "$r" ;;
+    esac ;;
+  *) sed -n '2,6s/^# \{0,1\}//p' "$0"; exit 2 ;;
+esac

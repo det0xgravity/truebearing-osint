@@ -46,7 +46,7 @@ else
   skip "installer summary" "no install log at $LOG"
 fi
 check "health check runs and writes a report" "tb_doctor '$W/doctor.txt' >/dev/null; grep -q '== Tools' '$W/doctor.txt'"
-check "every menu tool is installed" "for t in truebearing tb-missing tb-username tb-phone tb-telegram tb-domain tb-media tb-archive tb-metadata tb-image tb-video tb-geo tb-face tb-watch tb-map tb-translate tb-notes tb-country tb-breach tb-darkweb tb-evidence tb-case tb-keys tb-guides tb-lan tb-android; do [ -x '$TB_HOME/bin/'\$t ] || { echo missing \$t; exit 1; }; done"
+check "every menu tool is installed" "for t in truebearing tb-missing tb-username tb-phone tb-telegram tb-domain tb-media tb-archive tb-metadata tb-image tb-video tb-geo tb-face tb-watch tb-map tb-translate tb-notes tb-country tb-breach tb-darkweb tb-evidence tb-case tb-keys tb-guides tb-lan tb-android tb-mindmap; do [ -x '$TB_HOME/bin/'\$t ] || { echo missing \$t; exit 1; }; done"
 
 check "the guides are built and linked on the desktop" "[ -f '$REAL_DATA/Guides/INVESTIGATION-GUIDE.html' ] && ls -d \"\$HOME/Desktop/True Bearing guides\" \"\$(xdg-user-dir DESKTOP 2>/dev/null)/True Bearing guides\" 2>/dev/null | grep -q ."
 

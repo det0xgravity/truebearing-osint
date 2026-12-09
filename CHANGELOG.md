@@ -4,6 +4,21 @@ All notable changes to this project are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and the project uses
 [Semantic Versioning](https://semver.org/).
 
+## [0.44.0] - 2026-12-08
+
+### Added
+- **The mind map drives the case** (`tb-mindmap`, top of the main menu). A
+  new case opens `Mind map.canvas` in Obsidian. The investigator writes what
+  they have on cards, picks *Search something on the map* (the right menu
+  opens with the identifier filled in), adds what they find, and repeats. A
+  status note embedded on the map, refreshed after every search, lists the
+  searches still to run and the identifiers the tools found that aren't on
+  the map yet; finds dragged into *Not deemed relevant* count as reviewed,
+  and a green card counts as finished. When nothing is left it says **All
+  avenues exhausted**. True Bearing only reads the map, never edits it.
+- Menus can be started with a choice and a value filled in (`TB_PIVOT`), used
+  by searches from the mind map.
+
 ## [0.43.0] - 2026-12-08
 
 ### Added

@@ -8,6 +8,7 @@ export TB_FROM_MAIN=1
 while true; do
   case_name=$(tb_case)
   choice=$(ui_list "Active case: $case_name" \
+    "Mind map: search what's on it (start here)" \
     "Missing person (profile, timeline, findings)" \
     "Username & email" \
     "Phone number" \
@@ -40,6 +41,7 @@ while true; do
     "Update True Bearing") || break
 
   case "$choice" in
+    "Mind map"*)               tb-mindmap ;;
     "Missing person"*)         tb-missing ;;
     "Username & email")        tb-username ;;
     "Phone number")            tb-phone ;;

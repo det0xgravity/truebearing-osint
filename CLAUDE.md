@@ -23,7 +23,9 @@ references to them.
   `tb-darkweb` (stdlib + curl; API keys read from `~/.config/truebearing/keys.env`).
 - `lib/tb_vault.py`: the Obsidian case hub behind `tb-notes` (dashboards, result notes,
   findings, selectors, accounts, link chart, chronology, handover, the report's
-  vault sections). Everything it renders from collected data goes through
+  vault sections, and the mind map behind `tb-mindmap`: it only reads
+  `Mind map.canvas`, never writes it once created, and writes `Mind map status.md`).
+  `lib/ui.sh`'s `TB_PIVOT` pre-fills a menu's choice and first text box. Everything it renders from collected data goes through
   `cell()`/`code()`/`fence()`/`flink()`; never put raw web-sourced text in a link.
 - `lib/tb_country.py`: engine for `tb-country` (reads the country packs, builds
   search links, phone analysis, `validate`).
@@ -160,6 +162,12 @@ Still untested: Proxmox/Kasm, Kali, Parrot, macOS. See CHANGELOG.md.
    Ubuntu, Kali, x86_64. Planned next (Dec 2026): Google's Android emulator on macOS and on
    x86_64 Linux with KVM, behind the same tb-android menu through adb; the
    maintainer's notes are in the untracked `Android Emulation.md`.
+
+7. **Mind map, next stage (agreed Dec 2026):** labelled arrows → draft
+   findings on request (status lead), and a chart of the reportable part of
+   the map in the report. Not started. The loop itself (0.44.0) is untested in
+   real Obsidian: check that the embedded status note redraws when rewritten,
+   and that a new case opens the canvas.
 
 ## Future ideas (not started)
 

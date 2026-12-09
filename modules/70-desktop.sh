@@ -7,6 +7,7 @@ tb_register desktop "Menu launchers (app menu, GNOME dock, macOS app) and the gu
 
 # id | name | icon | description
 TB_LAUNCHERS="truebearing|True Bearing|system-search|All True Bearing OSINT menus
+tb-mindmap|Mind Map|x-office-drawing|Start here: search what's on the case's mind map, then add what you find
 tb-missing|Missing Person|system-users|Subject profile, timeline from last seen, findings (CTF flags) with evidence
 tb-username|Username & Email|avatar-default|Find accounts by username or email
 tb-phone|Phone Number|call-start|Phone-number analysis, searches in every format, carrier, Telegram, numbers in files
@@ -89,7 +90,7 @@ EOF
   done
 }
 
-TB_DOCK_APPS="truebearing tb-username tb-domain tb-media tb-metadata tb-image tb-country tb-breach tb-darkweb tb-evidence"
+TB_DOCK_APPS="truebearing tb-mindmap tb-username tb-domain tb-media tb-metadata tb-image tb-country tb-breach tb-darkweb tb-evidence"
 
 # XFCE's counterpart of the GNOME dock: a separator and one launcher button per
 # menu, added once to the bottom panel (Debian's panel-2, the dock-like bar),
@@ -141,7 +142,7 @@ favs = ast.literal_eval(raw.replace("@as ", "").strip())
 favs = ["truebearing.desktop" if f == "northstar.desktop" else "tb-" + f[3:] if f.startswith("ns-") else f
         for f in favs if f != "ns-canada.desktop"]
 favs = list(dict.fromkeys(favs))
-for app in ["truebearing.desktop", "tb-username.desktop", "tb-domain.desktop", "tb-media.desktop",
+for app in ["truebearing.desktop", "tb-mindmap.desktop", "tb-username.desktop", "tb-domain.desktop", "tb-media.desktop",
             "tb-metadata.desktop", "tb-image.desktop", "tb-country.desktop",
             "tb-breach.desktop", "tb-darkweb.desktop", "tb-evidence.desktop"]:
     if app not in favs:

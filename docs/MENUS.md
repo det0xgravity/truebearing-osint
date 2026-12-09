@@ -16,6 +16,18 @@ The hub. Besides opening each menu, it lets you:
 - **Health check**: `tb-doctor`.
 - **Update True Bearing**: runs `tb-update`.
 
+## tb-mindmap
+
+**Mind map** at the top of the main menu: the case's mind map (`Mind map.canvas` in Obsidian) as the hub of the search loop. A new case opens it automatically.
+
+| Option (or command) | What it does |
+|---|---|
+| Search something on the map (`tb-mindmap search`) | Lists every identifier on the map with the searches still to run (needed ones first, then optional). Pick one: the matching menu opens with the identifier filled in |
+| Open the mind map in Obsidian (`tb-mindmap open`) | Creates the map if the case has none (an existing one is never replaced) |
+| What's left? (`tb-mindmap status`) | Searches still to run and finds still to review, or *All avenues exhausted* |
+
+True Bearing only reads the map; it never edits it (Obsidian saves it too). After every search it rewrites `Mind map status.md`, which is embedded on the map: the searches to run, and identifiers the tools found that aren't on the map yet. Finds in the **Not deemed relevant** group count as reviewed; a **green** card counts as finished. See the [investigation guide](INVESTIGATION-GUIDE.md#34-the-mind-map-where-every-search-starts).
+
 ## tb-missing
 
 **Missing person**: subject profile, a timeline built from the whole case and placed relative to the last-seen moment, a findings (CTF flag) log with evidence hashes, duplicate warnings and an export, and **Missing-persons databases** (a country's missing-persons search with the subject's name pre-filled). See [MISSING-PERSONS.md](MISSING-PERSONS.md).

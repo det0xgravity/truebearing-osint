@@ -106,6 +106,7 @@ Full details: [docs/MODULES.md](docs/MODULES.md).
 
 ```
 truebearing                # main menu
+├── Mind map: search what's on it (start here)   # tb-mindmap
 ├── Missing person       # tb-missing
 ├── Username & email     # tb-username
 ├── Phone number         # tb-phone

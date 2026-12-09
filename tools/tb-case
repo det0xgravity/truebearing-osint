@@ -22,7 +22,9 @@ $(tb_casework show "$dir")"
   ui_question "Record the intake details for case \"$name\" now?
 
 (reference, who authorised it, purpose and lawful basis, scope, review date)" || {
-    tb_audit truebearing "$name" "case activated (no intake record)"; return 0; }
+    tb_audit truebearing "$name" "case activated (no intake record)"
+    tb_cmd tb-mindmap && tb-mindmap open          # a new case starts from its mind map
+    return 0; }
   js=$(python3 - "$(ui_entry "Client or matter reference:" || true)" \
                  "$(ui_entry "Authorised by (name, role):" || true)" \
                  "$(ui_entry "Purpose and lawful basis:" || true)" \
@@ -38,7 +40,10 @@ PY
   tb_audit truebearing "$name" "case opened with intake record"
   ui_info "Case $name opened.
 
-$(tb_casework show "$dir")"
+$(tb_casework show "$dir")
+
+Its mind map opens next: write what you have on it, then search it from True Bearing → Mind map."
+  tb_cmd tb-mindmap && tb-mindmap open
 }
 
 # Change the intake details; every change (old and new value) goes into the notes
