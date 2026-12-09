@@ -24,9 +24,10 @@ The hub. Besides opening each menu, it lets you:
 |---|---|
 | Search something on the map (`tb-mindmap search`) | Lists every identifier on the map with the searches still to run (needed ones first, then optional). Pick one: the matching menu opens with the identifier filled in |
 | Open the mind map in Obsidian (`tb-mindmap open`) | Creates the map if the case has none (an existing one is never replaced) |
-| What's left? (`tb-mindmap status`) | Searches still to run and finds still to review, or *All avenues exhausted* |
+| What's left? (`tb-mindmap status`) | Searches still to run, finds still to review and avenues not looked at, or *All avenues exhausted* |
+| Start a fresh map (`tb-mindmap fresh`) | A new subject map; the old one is kept in the case's `.truebearing` folder. Close the map's tab in Obsidian first |
 
-True Bearing only reads the map; it never edits it (Obsidian saves it too). After every search it rewrites `Mind map status.md`, which is embedded on the map: the searches to run, and identifiers the tools found that aren't on the map yet. Finds in the **Not deemed relevant** group count as reviewed; a **green** card counts as finished. See the [investigation guide](INVESTIGATION-GUIDE.md#34-the-mind-map-where-every-search-starts).
+The map starts with the subject in the middle and a group per **avenue** around it (usernames, emails, phones, domains, accounts, names, dates, associates, places, work, images, vehicles, records, breaches, dark web). A group's name tells True Bearing what its cards are. True Bearing only reads the map; it never edits it (Obsidian saves it too). After every search it rewrites `Mind map status.md`, which is embedded on the map: the searches to run, identifiers the tools found that aren't on the map yet (with the group they belong in), and an avenues table. Finds in the **Not deemed relevant** group count as reviewed; a **green** card counts as finished, and a **green** group as looked at. See the [investigation guide](INVESTIGATION-GUIDE.md#34-the-mind-map-where-every-search-starts).
 
 ## tb-missing
 

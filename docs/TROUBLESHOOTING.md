@@ -164,3 +164,6 @@ Re-run `./install.sh --only vm` to reinstall the polkit rule.
 ## Reporting a problem
 
 Open an issue with your platform, the command you ran, and the relevant part of `install.log`. **Remove usernames, case names, targets and any API keys first.**
+
+**The mind map is slow, freezes, or cards won't move**
+Obsidian's canvas is its heaviest view. In a VM without 3D acceleration (UTM's default display, VirtualBox, VMware) it's drawn entirely by the CPU, which can make dragging lag or Obsidian stall for a while. In UTM, switch the VM's display to a GPU-accelerated one: VM settings → *Display* → *Emulated Display Card* → `virtio-gpu-gl-pci` (the VM must be shut down first). To move a card, click it once (an outline appears) and drag; a double-click edits its text instead, and Esc stops editing. The large *Start here* and status cards move by their edge or title. If Obsidian is force-closed while saving, reopen the map and press Shift+1 to show every card: nothing is lost unless the file itself is empty, and `tb-mindmap fresh` starts over, keeping the old file.

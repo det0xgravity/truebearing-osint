@@ -165,9 +165,12 @@ Still untested: Proxmox/Kasm, Kali, Parrot, macOS. See CHANGELOG.md.
 
 7. **Mind map, next stage (agreed Dec 2026):** labelled arrows → draft
    findings on request (status lead), and a chart of the reportable part of
-   the map in the report. Not started. The loop itself (0.44.0) is untested in
-   real Obsidian: check that the embedded status note redraws when rewritten,
-   and that a new case opens the canvas.
+   the map in the report. Not started. Tried in the XFCE VM (0.44.0): the
+   embedded status note redraws when rewritten; Obsidian froze once while a
+   card was being typed and cards were hard to drag (canvas drawn without 3D
+   acceleration, suspected, not proven). The subject layout with avenue
+   groups (0.45.0) took ideas, not layout or categories, from a course's
+   target map: don't copy course material into it.
 
 ## Future ideas (not started)
 

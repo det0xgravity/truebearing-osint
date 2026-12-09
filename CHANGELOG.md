@@ -4,6 +4,27 @@ All notable changes to this project are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and the project uses
 [Semantic Versioning](https://semver.org/).
 
+## [0.45.0] - 2026-12-08
+
+### Changed
+- **The mind map is laid out around the subject.** A new case's map has the
+  subject in the middle and a group per avenue around it: identifiers the
+  tools search (usernames, emails, phones, domains, accounts), the subject's
+  life (names, dates, associates, places, work and education) and records
+  and exposure (images, vehicles, public records, breaches, dark web and
+  crypto). A card's group says what it is, so capitalised usernames and plain
+  names work; partial values are kept but not searched. The status note adds
+  an **Avenues** table and says which group each find belongs in, and *All
+  avenues exhausted* now also needs every avenue to hold cards or be coloured
+  green ("looked, nothing found" or out of scope).
+- Cards written as headings (`## jdoe1987`) are read like any other card.
+
+### Added
+- **Mind map → Start a fresh map** (`tb-mindmap fresh`): a new subject map,
+  keeping the old one in the case's `.truebearing` folder.
+- Troubleshooting: a slow or stuck canvas in VMs without 3D acceleration, and
+  how to move cards.
+
 ## [0.44.0] - 2026-12-08
 
 ### Added

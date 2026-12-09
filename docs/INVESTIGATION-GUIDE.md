@@ -24,11 +24,11 @@ For diving straight in. Each step links to the full explanation for when you nee
 **Open the case**
 - [ ] **Switch / create case**: a new name, answer **Yes**, fill in reference, who authorised it, lawful basis, scope, review date ([2](#2-open-the-case))
 - [ ] Case → **Add a note**: what you were asked to do, and your plan ([3.1](#31-write-your-first-contemporaneous-note))
-- [ ] The **mind map** opens in Obsidian: write what you have on cards, one identifier per line ([3.4](#34-the-mind-map-where-every-search-starts))
+- [ ] The **mind map** opens in Obsidian: the subject's name in the middle, what you have in the matching groups ([3.4](#34-the-mind-map-where-every-search-starts))
 - [ ] Missing person? **Missing person** → **Subject profile** ([3.2](#32-the-subject-profile-missing-person-cases))
 
 **Collect**
-- [ ] **Mind map** → **Search something on the map**; put what the status note lists on the map (or in *Not deemed relevant*); repeat until it says **All avenues exhausted** ([3.4](#34-the-mind-map-where-every-search-starts))
+- [ ] **Mind map** → **Search something on the map**; put what the status note lists in its group (or in *Not deemed relevant*); colour empty avenues green once checked; repeat until it says **All avenues exhausted** ([3.4](#34-the-mind-map-where-every-search-starts))
 - [ ] Other menus that fit the case: **Photo geolocation**, **Country search**, **Media download**… ([4](#4-collect))
 - [ ] Found something you'll rely on? **Capture web pages** now, and answer **Yes** to recording it as an exhibit ([4.3](#43-capture-what-matters-as-you-find-it), [5](#5-seal-and-record-evidence))
 - [ ] **Don't:** contact anyone, follow, like, join groups, or upload victims' photos to websites
@@ -189,19 +189,25 @@ For each line of enquiry you want to track, add a **Lead** (Notes → **New note
 
 ### 3.4 The mind map: where every search starts
 
-A new case opens its **mind map** in Obsidian (`Mind map.canvas`, Obsidian's built-in Canvas). The case runs as a loop around it:
+A new case opens its **mind map** in Obsidian (`Mind map.canvas`, Obsidian's built-in Canvas). It's laid out around the **subject**, the card in the middle (write their name on it). Each group around it is an **avenue**, something to find out about them:
 
-1. **Write what you have** on cards: double-click the canvas, one identifier per line: a username, an email, a phone number (`+44…`), a domain, a URL. Write `name: Jane Doe` for a person's name and `@JaneD` for a username with capitals: a plain capitalised word such as *Suspect* is read as a label, not searched. You can drag Account and Person notes onto the map too; an account's username counts.
+- **Left, the identifiers the tools search:** Usernames, Emails, Phones, Domains & websites, Accounts & profiles.
+- **Right, their life:** Names & aliases, Dates & life events, Associates, Addresses & places, Work & education.
+- **Below, records and exposure:** Images & media, Vehicles, Public records, Breach & leak exposure, Dark web & crypto. Only go where your lawful basis allows.
+
+The case then runs as a loop around the map:
+
+1. **Write what you have** in the matching group: one value per card (double-click inside the group). The group says what a card is, so `JaneD` in *Usernames* is searched as a username and `Bob Smith` in *Associates* is a name. Cards outside any group are recognised by their content: an email, a phone number (`+44…`), a domain, a URL; write `@JaneD` for a capitalised username there. Partial values such as `(***) ***-**56` are kept but not searched. Account and Person notes can be dragged on too.
 2. **Search it**: main menu → **Mind map** → **Search something on the map** lists every identifier with the searches still to run on it. Pick one: the right menu opens with the identifier filled in. Check it and confirm.
-3. **Add what you find**: the **status note** on the map (*Mind map status*, refreshed after every search) lists the searches still to run and the **finds not yet on the map**: emails, phone numbers, usernames and domains the tools reported. Put the ones that matter on the map, and connect related cards with labelled arrows (*owns*, *same photo as*, *posted from*).
-4. **Set aside what doesn't matter**: drag it into the **Not deemed relevant** group. Several finds can share one card, one per line. It stays on the map, so the record shows it was seen and set aside.
-5. **Pivot** on the new cards and repeat, until the status note says **All avenues exhausted**: every identifier searched, every find either on the map or in *Not deemed relevant*.
+3. **Add what you find**: the **status note** on the map (*Mind map status*, refreshed after every search) lists the searches still to run, the **finds not yet on the map** with the group each belongs in, and an **Avenues** table. Put what matters in its group, and connect related cards with labelled arrows (*wife*, *same photo as*, *posted from*).
+4. **Set aside what doesn't matter**: drag it into **Not deemed relevant**. Several finds can share one card, one per line. It stays on the map, so the record shows it was seen and set aside.
+5. **Pivot** on the new cards and repeat, until the status note says **All avenues exhausted**: every identifier searched, every find placed or set aside, and every avenue either holding cards or coloured **green**.
 
-Colour a card **green** when you've finished with it without running every search (for example, a breach search your lawful basis doesn't cover). Optional searches, such as Telegram for a username, never hold up *exhausted*.
+Colour a **group green** when you've looked and found nothing, or the avenue is out of scope. Colour a **card green** when you've finished with it without running every search (for example, a breach search your basis doesn't cover). Optional searches, such as Telegram for a username, never hold up *exhausted*. Rename, add or delete groups as the case needs: a group's name tells True Bearing what its cards are when it contains *username*, *email*, *phone*, *domain*, *account*, *name*, *associate* or *crypto*. To start over, **Mind map** → **Start a fresh map** (close the map's tab in Obsidian first; the old map is kept).
 
 The map is for thinking, not for the report: an arrow on it is your working assumption. What you rely on goes into **findings** ([7](#7-write-findings)), graded and backed by sealed evidence.
 
-📷 *Mind map: a few cards with arrows, the Start here card, the status note on the right, and the Not deemed relevant group.*
+📷 *Mind map: the subject in the middle, avenue groups around it, the status note on the right, Not deemed relevant below.*
 
 ---
 

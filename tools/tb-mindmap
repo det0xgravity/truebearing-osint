@@ -3,7 +3,7 @@
 # Mind map.canvas in Obsidian, searches it from here (each search opens with the
 # identifier filled in), adds what they find, and repeats until the map's status
 # note says every avenue is exhausted.
-# Usage: tb-mindmap [open|search|status]   (no argument: a menu)
+# Usage: tb-mindmap [open|search|status|fresh]   (no argument: a menu)
 # shellcheck source=../lib/ui.sh
 . "${TB_HOME:-$HOME/.local/share/truebearing}/lib/ui.sh"
 
@@ -74,19 +74,32 @@ Add new identifiers to the mind map in Obsidian (Mind map → Open the mind map)
   tb_pause
 }
 
+# A fresh subject map; the old one is kept in the case's .truebearing folder
+fresh_map() {
+  ui_question "Start a fresh mind map for case $(tb_case)?
+
+The current map is kept in the case's .truebearing folder. Close the map's tab in Obsidian first, or Obsidian may save the old map over the new one." || return 0
+  tb_vault map-reset "$case_dir" >/dev/null || { ui_error "The new map couldn't be written."; return 1; }
+  tb_audit tb-mindmap "mind map" "fresh map (previous one kept in .truebearing)"
+  open_map
+}
+
 case "${1:-}" in
   open)   open_map ;;
+  fresh)  fresh_map ;;
   search) search ;;
   status) map_file >/dev/null && tb_vault map-summary "$case_dir" ;;
   "")
     pick=$(ui_list "Mind map: case $(tb_case) — $(map_file >/dev/null && tb_vault map-summary "$case_dir")" \
       "Search something on the map" \
       "Open the mind map in Obsidian" \
-      "What's left?") || exit 0
+      "What's left?" \
+      "Start a fresh map (keeps the old one)") || exit 0
     case "$pick" in
       Search*) search ;;
       Open*)   open_map ;;
       What*)   r=$(tb_vault map-summary "$case_dir"); printf '%s\n' "$r"; ui_info "$r" ;;
+      Start*)  fresh_map ;;
     esac ;;
   *) sed -n '2,6s/^# \{0,1\}//p' "$0"; exit 2 ;;
 esac
