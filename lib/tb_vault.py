@@ -26,10 +26,14 @@ Commands:
   from-flag CASEDIR FLAG_ID      a lead Finding from a flag logged in Missing person → Log a finding
   close-check CASEDIR            what still needs doing before the case is closed
   integrity CASEDIR              check the notes, audit log and exhibits
-  map CASEDIR                    create the case's mind map if it has none, refresh its status note
+  map CASEDIR [SUBJECT [HAVE]]   create the case's mind map if it has none (with the subject's name and
+                                 what you have, comma-separated, in the right groups); refresh its status note
   map-searches CASEDIR           searches for what's on the mind map (TSV: kind, value, label, tool, option, required, done)
   map-summary CASEDIR            one line: what's left on the mind map, or "all avenues exhausted"
-  map-reset CASEDIR              a fresh mind map (the old one is kept in .truebearing/)
+  map-reset CASEDIR [SUBJECT [HAVE]]  a fresh mind map (the old one is kept in .truebearing/)
+  map-connections CASEDIR        TSV: the map's labelled arrows (id, text, finding)
+  map-finding CASEDIR EDGE_ID    a draft finding (status lead) from one labelled arrow
+  map-watch CASEDIR              keep the map's status note current while Obsidian is open
 
 Working notes are editable. The tamper-evident record stays in notes.md
 (Case → Add a note), audit.log and the sealed result folders.
@@ -1705,17 +1709,18 @@ MAP_SEARCHES = {
 }
 MAP_HELP = """## Start here
 
-This map is laid out around one **subject** (the card in the middle). Each group around it is an **avenue**: something to find out about them.
+The **subject** is in the middle. Each group around them is an **avenue**: something to find out.
 
-1. **Write what you have** in the matching group: one value per card (double-click inside the group). Edit the middle card to their name.
-2. **Search it**: True Bearing → **Mind map** → *Search something on the map*. The right menu opens with the value filled in.
-3. **Add what you find** to the right group, and connect related cards with labelled arrows (*wife*, *same photo as*, *posted from*). Finds the tools spotted are listed in the status note →
-4. **Pivot** on the new cards, and repeat until the status note says **all avenues exhausted**.
+1. **Write what you have** in its group, one value per card: double-click inside the group.
+2. **Search it**: True Bearing → **Mind map** → *Search something on the map* (or *Run all*). Each search opens with the value filled in.
+3. **Add what you find**: the status note → lists the finds by group. Copy a block, double-click in that group, paste.
+4. **Connect** related cards: drag from a card's edge to another card, double-click the arrow and label it (*wife*, *same photo as*). **Mind map** → *Turn connections into findings* makes draft findings from them.
+5. **Pivot** on the new cards until the status note says **All avenues exhausted**.
 
-- A lead that doesn't matter: drag it into **Not deemed relevant**.
-- Looked and found nothing, or the avenue is out of scope: colour the **group green**. Finished with a card early: colour the **card green**.
-- Partial values (`(***) ***-**56`) are fine: they're kept, not searched.
-- Rename, add or delete groups as the case needs. A group's name tells True Bearing what its cards are (Usernames, Emails, Phones, Domains, Accounts, Names, Associates, Crypto)."""
+- Doesn't matter: drag it into **Not deemed relevant**.
+- Looked, found nothing (or out of scope): colour the **group green**, or write *nothing found* in it. Done with a card early: colour it green.
+- The status note updates by itself a moment after you change the map.
+- Partial values (`(***) ***-**56`) are kept, not searched. Rename, add or delete groups as the case needs."""
 
 # The starting layout: (label, colour, side). Identifier avenues on the left (the tools search
 # them), the subject's life on the right, records and exposure below.
@@ -1882,6 +1887,41 @@ def read_map(case_dir):
             if k:
                 items.append({"kind": k, "value": v, "dismissed": out_of_play, "done": str(n.get("color", "")) == DONE_COLOR,
                               "node": nid, "group": g.get("label", "") if g else ""})
+    by_node = {}
+    for it in items:
+        by_node.setdefault(it["node"], []).append((it["kind"], it["value"]))
+    def node_text(n):
+        if n.get("type") == "group":
+            return str(n.get("label", "")).strip()
+        if n.get("type") == "file":
+            return os.path.splitext(os.path.basename(str(n.get("file", ""))))[0]
+        if n.get("type") == "link":
+            return str(n.get("url", "")).strip()
+        lines = [l for l in (clean_line(x) for x in str(n.get("text", "")).splitlines()) if l]
+        if n.get("id") == "tb-subject":
+            lines = [l for l in lines if l.lower() != "subject"] or ["the subject"]
+        return lines[0] if lines else ""
+    byid = {str(n.get("id", "")): n for n in nodes}
+    connections = []
+    for e in data.get("edges", []):
+        if not isinstance(e, dict) or str(e.get("id", "")).startswith("tb-e-"):
+            continue
+        label = re.sub(r"\s+", " ", str(e.get("label") or "")).strip()
+        a, b = byid.get(str(e.get("fromNode", ""))), byid.get(str(e.get("toNode", "")))
+        if not label or a is None or b is None or {a.get("id"), b.get("id")} & {"tb-start", "tb-status"}:
+            continue
+        ends = (str(e.get("fromEnd") or "none"), str(e.get("toEnd") or "arrow"))
+        if ends == ("arrow", "none"):
+            a, b = b, a                                # drawn backwards: read it the way the arrow points
+        ta, tb = node_text(a), node_text(b)
+        if not ta or not tb:
+            continue
+        eid = str(e.get("id") or "") or hashlib.sha256(f"{ta}\0{label}\0{tb}".encode()).hexdigest()[:16]
+        connections.append({"id": eid, "from": ta[:120], "to": tb[:120], "label": label[:80],
+                            "arrow": "↔" if ends == ("arrow", "arrow") else "—" if ends == ("none", "none") else "→",
+                            "from_ids": by_node.get(str(a.get("id")), []), "to_ids": by_node.get(str(b.get("id")), []),
+                            "subject": "tb-subject" in (a.get("id"), b.get("id")),
+                            "dismissed": dismissed(a) or dismissed(b)})
     seen, out = set(), []
     for it in items:                                  # the same value on two cards counts once
         key = (it["kind"], it["value"].lstrip("+").lower())
@@ -1893,7 +1933,9 @@ def read_map(case_dir):
             continue
         seen.add(key)
         out.append(it)
-    return {"items": out, "avenues": list(avenues.values())}
+    subject = node_text(byid["tb-subject"]) if "tb-subject" in byid else ""
+    return {"items": out, "avenues": list(avenues.values()), "connections": connections,
+            "subject": "" if subject == "the subject" else subject}
 
 
 def map_items(case_dir):
@@ -1926,6 +1968,21 @@ def map_searches(case_dir, items):
     return out
 
 
+def edge_findings(case_dir):
+    """{map_edge id: (finding name, status, reportable)} for findings made from the map's arrows."""
+    out, fdir = {}, os.path.join(case_dir, "Findings")
+    for n in sorted(os.listdir(fdir)) if os.path.isdir(fdir) else []:
+        if n.endswith(".md"):
+            m = props(os.path.join(fdir, n))
+            if str(m.get("map_edge") or "").strip():
+                out[str(m["map_edge"]).strip()] = (n[:-3], str(m.get("status") or "lead").strip().lower(), m.get("reportable") is True)
+    return out
+
+
+def connection_text(c):
+    return f"{c['from']} {c['arrow']} {c['label']} {c['arrow']} {c['to']}"
+
+
 def map_state(case_dir, agg=None, acc=None):
     m = read_map(case_dir)
     if m is None:
@@ -1948,8 +2005,11 @@ def map_state(case_dir, agg=None, acc=None):
         finds.append((k, v, a))
     active = [it for it in items if not it["dismissed"]]
     open_avenues = [a for a in m["avenues"] if not a["done"] and not a["cards"]]
+    ef = edge_findings(case_dir)
+    for c in m["connections"]:
+        c["finding"] = ef.get(c["id"])
     return {"items": items, "active": active, "searches": searches, "todo": todo, "finds": finds, "accounts": acc,
-            "avenues": m["avenues"], "open_avenues": open_avenues,
+            "avenues": m["avenues"], "open_avenues": open_avenues, "connections": m["connections"], "subject": m["subject"],
             "exhausted": bool(active) and not todo and not finds and not open_avenues}
 
 
@@ -1959,8 +2019,8 @@ def map_status_page(case_dir, st):
     if st is None:
         return "\n".join(out) + "\nThe mind map couldn't be read just now (it may have been mid-save). It's checked again after the next search.\n"
     if not st["active"]:
-        out.append("> [!todo] Nothing on the map yet\n> Write what you have on cards: a username, email, phone number, domain or URL, "
-                   "one per line. Then True Bearing → **Mind map** → *Search something on the map*.")
+        out.append("> [!todo] Nothing on the map yet\n> Write what you have in the matching groups: a username, email, phone number, "
+                   "domain or URL, one per card. Then True Bearing → **Mind map** → *Search something on the map*.")
     elif st["exhausted"]:
         out.append("> [!success] All avenues exhausted\n> Every identifier on the map has been searched, and every find the "
                    "tools reported is on the map or in *Not deemed relevant*. Add anything new to keep going.")
@@ -1969,30 +2029,10 @@ def map_status_page(case_dir, st):
         out.append(f"> [!todo] {len(st['todo'])} search{'es' if len(st['todo']) != 1 else ''} to run · "
                    f"{len(st['finds'])} find{'s' if len(st['finds']) != 1 else ''} to review"
                    + (f" · {oa} avenue{'s' if oa != 1 else ''} not looked at" if oa else "") + "\n"
-                   "> Run searches from True Bearing → **Mind map** → *Search something on the map*. Put finds that matter on "
-                   "the map, and the rest in *Not deemed relevant*.")
-    if st["todo"]:
-        rows = {}
-        for it, label, tool, option, req, done in st["searches"]:
-            r = rows.setdefault((it["kind"], it["value"]), {"todo": [], "optional": [], "done": []})
-            (r["done"] if done else r["todo"] if req else r["optional"]).append(label)
-        lines = ["## Searches to run", "", "| On the map | Kind | To run | Optional | Done |", "|---|---|---|---|---|"]
-        for (k, v), r in rows.items():
-            if r["todo"]:
-                lines.append(f"| {code(v, 80)} | {k} | {cell(', '.join(dict.fromkeys(r['todo'])))} | "
-                             f"{cell(', '.join(dict.fromkeys(r['optional']))) or '—'} | {cell(', '.join(dict.fromkeys(r['done']))) or '—'} |")
-        out.append("\n".join(lines))
-    if st["avenues"]:
-        todo_by_group = {}
-        for it, label, tool, option, req, done in st["todo"]:
-            todo_by_group[it["group"]] = todo_by_group.get(it["group"], 0) + 1
-        lines = ["## Avenues", "", "| Avenue | Cards | Searches to run | |", "|---|---|---|---|"]
-        for a in st["avenues"]:
-            n = todo_by_group.get(a["label"], 0)
-            state = ("✅ done" if a["done"] else "⬜ not looked at" if not a["cards"] else "🔎 searches to run" if n else "✔ covered")
-            lines.append(f"| {cell(a['label'])} | {a['cards']} | {n or '—'} | {state} |")
-        lines.append("\nColour a group **green** when you've looked and found nothing, or it's out of scope.")
-        out.append("\n".join(lines))
+                   "> **Next:** " + ("put the finds below on the map, or in *Not deemed relevant*." if st["finds"] else
+                                     "True Bearing → **Mind map** → *Search something on the map*." if st["todo"] else
+                                     "look into the avenues marked ⬜ below, then write what you find in them, or colour them green."))
+    finds_block = None
     if st["finds"]:
         lines = ["## Finds not yet on the map", "",
                  "What the tools reported that isn't on the map, by the group it belongs in. To add a group's finds: "
@@ -2028,7 +2068,43 @@ def map_status_page(case_dir, st):
                 lines.append("\n*Sites the identifier is registered on (no searches run on these).*")
         if len(st["finds"]) > 200:
             lines.append(f"\n{len(st['finds']) - 200} more: see {wlink(vpath(case_dir, 'Selectors'), 'Selectors')}.")
+        finds_block = "\n".join(lines)
+    if finds_block:
+        out.append(finds_block)
+    if st["todo"]:
+        rows = {}
+        for it, label, tool, option, req, done in st["searches"]:
+            r = rows.setdefault((it["kind"], it["value"]), {"todo": [], "optional": [], "done": []})
+            (r["done"] if done else r["todo"] if req else r["optional"]).append(label)
+        lines = ["## Searches to run", "", "| On the map | Kind | To run | Optional | Done |", "|---|---|---|---|---|"]
+        for (k, v), r in rows.items():
+            if r["todo"]:
+                lines.append(f"| {code(v, 80)} | {k} | {cell(', '.join(dict.fromkeys(r['todo'])))} | "
+                             f"{cell(', '.join(dict.fromkeys(r['optional']))) or '—'} | {cell(', '.join(dict.fromkeys(r['done']))) or '—'} |")
         out.append("\n".join(lines))
+    if st["avenues"]:
+        todo_by_group = {}
+        for it, label, tool, option, req, done in st["todo"]:
+            todo_by_group[it["group"]] = todo_by_group.get(it["group"], 0) + 1
+        lines = ["## Avenues", "", "| Avenue | Cards | Searches to run | |", "|---|---|---|---|"]
+        for a in st["avenues"]:
+            n = todo_by_group.get(a["label"], 0)
+            state = ("✅ done" if a["done"] else "⬜ not looked at" if not a["cards"] else "🔎 searches to run" if n else "✔ covered")
+            lines.append(f"| {cell(a['label'])} | {a['cards']} | {n or '—'} | {state} |")
+        lines.append("\nLooked and found nothing, or out of scope? Colour the group **green**, or write *nothing found* in it.")
+        out.append("\n".join(lines))
+    conns = [c for c in st["connections"] if not c["dismissed"]]
+    if conns:
+        lines = ["## Connections", "", "Labelled arrows on the map. Turn the ones you rely on into draft findings: True Bearing → "
+                 "**Mind map** → *Turn connections into findings*.", "", "| From | | To | Finding |", "|---|---|---|---|"]
+        for c in conns[:200]:
+            f = c["finding"]
+            ftxt = (f"{wlink(vpath(case_dir, 'Findings', f[0]), f[0], True)} ({f[1]}{', reportable' if f[2] else ''})" if f else "—")
+            lines.append(f"| {cell(c['from'], 80)} | {c['arrow']} {cell(c['label'], 60)} {c['arrow']} | {cell(c['to'], 80)} | {ftxt} |")
+        out.append("\n".join(lines))
+    elif st["active"]:
+        out.append("*Connect cards with an arrow (drag from a card's edge) and label it (double-click the arrow): "
+                   "*wife*, *same photo as*, *posted from*. Labelled arrows can become draft findings.*")
     if st["accounts"]:
         out.append(f"**Accounts found**: {len(st['accounts'])} profile{'s' if len(st['accounts']) != 1 else ''} from username searches, "
                    f"listed in {wlink(vpath(case_dir, 'Accounts'), 'Accounts')}. Put the ones that matter on the map.")
@@ -2040,54 +2116,96 @@ def map_status_page(case_dir, st):
 
 def write_map_status(case_dir, agg=None, acc=None):
     path = os.path.join(case_dir, MAP_STATUS + ".md")
-    text = map_status_page(case_dir, map_state(case_dir, agg, acc))
+    st = map_state(case_dir, agg, acc)
+    if st is None and os.path.exists(path):
+        return                                            # mid-save: keep the last status rather than flash an error
+    text = map_status_page(case_dir, st)
     old = read_text(path, 4 * 1024 * 1024) if os.path.exists(path) else ""
     if re.sub(r"Updated [^.]*\.", "", old) != re.sub(r"Updated [^.]*\.", "", text):
         write(path, text)                                 # unchanged: leave it, so Obsidian doesn't redraw
 
 
-def new_map(case_dir):
+KIND_GROUP = {"username": "Usernames", "email": "Emails", "phone": "Phones", "domain": "Domains & websites",
+              "ip": "Domains & websites", "url": "Accounts & profiles", "telegram": "Accounts & profiles",
+              "name": "Names & aliases", "crypto": "Dark web & crypto", "onion": "Dark web & crypto",
+              "coordinates": "Addresses & places"}
+
+
+def seed_cards(have):
+    """{group label: [card text]} for what the investigator already has (comma, semicolon or line separated)."""
+    out = {}
+    for v in re.split(r"[,;\n]+", str(have or "")):
+        v = v.strip()
+        if not v or len(v) > 200:
+            continue
+        k, _ = map_kind(v)
+        if k:
+            g = KIND_GROUP.get(k, "Names & aliases")
+        elif re.search(r"\d", v) and " " in v:
+            g = "Addresses & places"                   # 12 High Street, Leeds
+        elif re.fullmatch(r"[^\d@:/]{2,120}", v) and re.search(r"[^\W\d_]", v):
+            g = "Names & aliases"
+        else:
+            g = ""
+        out.setdefault(g, []).append(v)
+    return out
+
+
+def new_map(case_dir, subject="", have=""):
     """The starting canvas: the subject in the middle, an avenue group for each kind of information
-    around it, instructions, the status note, and the Not deemed relevant group."""
-    gw, gh, gap = 400, 260, 40
-    nodes = [{"id": "tb-subject", "type": "text", "text": "# Subject\n", "x": -200, "y": -90, "width": 400, "height": 180,
-              "color": "3"},
+    around it (holding what the investigator already has), instructions, the status note, and the
+    Not deemed relevant group."""
+    gw, gap, step = 400, 40, 70
+    seeds = seed_cards(have)
+    subject = re.sub(r"\s+", " ", str(subject or "")).strip()[:120]
+    nodes = [{"id": "tb-subject", "type": "text", "text": "# Subject\n" + (f"## {subject}\n" if subject else ""),
+              "x": -200, "y": -90, "width": 400, "height": 180, "color": "3"},
              {"id": "tb-start", "type": "text", "text": MAP_HELP, "x": -1460, "y": -1380, "width": 900, "height": 560, "color": "5"},
              {"id": "tb-status", "type": "file", "file": vpath(case_dir, MAP_STATUS) + ".md",
               "x": 1400, "y": -1380, "width": 760, "height": 1500}]
     edges = []
-    col = {"left": 0, "right": 0, "bottom": 0}
+    nxt = {"left": -760, "right": -760, "bottom": -1000}
+    bottom_y = 820
     for label, color, side in MAP_GROUPS:
-        i = col[side]
-        col[side] += 1
-        if side == "left":
-            x, y = -1000, -760 + i * (gh + gap)
-        elif side == "right":
-            x, y = 600, -760 + i * (gh + gap)
+        cards = seeds.get(label, [])
+        gh = max(260, 40 + step * len(cards))
+        if side == "bottom":
+            x, y = nxt["bottom"], bottom_y
+            nxt["bottom"] += gw + gap
         else:
-            x, y = -1000 + i * (gw + gap), 820
+            x, y = (-1000 if side == "left" else 600), nxt[side]
+            nxt[side] += gh + gap
         gid = "tb-av-" + re.sub(r"[^a-z]+", "-", label.lower()).strip("-")
         nodes.append({"id": gid, "type": "group", "label": label, "x": x, "y": y, "width": gw, "height": gh, "color": color})
+        for i, c in enumerate(cards):
+            nodes.append({"id": f"tb-seed-{gid[6:]}-{i}", "type": "text", "text": c, "x": x + 20, "y": y + 20 + i * step,
+                          "width": gw - 40, "height": 50})
         frm, to = {"left": ("left", "right"), "right": ("right", "left"), "bottom": ("bottom", "top")}[side]
         edges.append({"id": "tb-e-" + gid[6:], "fromNode": "tb-subject", "fromSide": frm, "toNode": gid, "toSide": to,
                       "color": color})
-    nodes.append({"id": "tb-dismissed", "type": "group", "label": "Not deemed relevant", "x": -1000, "y": 1180,
+    low = max(bottom_y + max(260, 40 + step * max([len(seeds.get(l, [])) for l, c, s in MAP_GROUPS if s == "bottom"] + [0])),
+              nxt["left"], nxt["right"]) + 100
+    if seeds.get(""):
+        nodes.append({"id": "tb-seed-other", "type": "text", "text": "Also known (put these in their groups):\n"
+                      + "\n".join("- " + v for v in seeds[""]), "x": -200, "y": 160, "width": 400,
+                      "height": 60 + 30 * len(seeds[""])})
+    nodes.append({"id": "tb-dismissed", "type": "group", "label": "Not deemed relevant", "x": -1000, "y": low,
                   "width": 5 * gw + 4 * gap, "height": 320, "color": "1"})
     return {"nodes": nodes, "edges": edges}
 
 
-def cmd_map(case_dir):
+def cmd_map(case_dir, subject="", have=""):
     """Create the mind map if the case has none (never replace one), refresh its status note; print its path."""
     path = os.path.join(case_dir, MIND_MAP)
     with case_lock(case_dir):
         if not os.path.exists(path):
-            write(path, json.dumps(new_map(case_dir), indent=1))
+            write(path, json.dumps(new_map(case_dir, subject, have), indent=1))
         write_map_status(case_dir)
     print(path)
     return 0
 
 
-def cmd_map_reset(case_dir):
+def cmd_map_reset(case_dir, subject="", have=""):
     """A fresh subject map; the old one is kept in .truebearing/ (close it in Obsidian first)."""
     path = os.path.join(case_dir, MIND_MAP)
     with case_lock(case_dir):
@@ -2096,9 +2214,122 @@ def cmd_map_reset(case_dir):
             os.makedirs(os.path.dirname(keep), mode=0o700, exist_ok=True)
             shutil.copy2(path, keep)
             print(f"Previous map kept as {keep}", file=sys.stderr)
-        write(path, json.dumps(new_map(case_dir), indent=1))
+        write(path, json.dumps(new_map(case_dir, subject, have), indent=1))
         write_map_status(case_dir)
     print(path)
+    return 0
+
+
+def cmd_map_connections(case_dir):
+    """TSV, one labelled arrow in play per line: id, text, finding (empty if none yet)."""
+    st = map_state(case_dir)
+    for c in (st or {}).get("connections", []):
+        if not c["dismissed"]:
+            print(f"{c['id']}\t{connection_text(c)}\t{(c['finding'] or [''])[0]}".replace("\r", " "))
+    return 0
+
+
+def cmd_map_finding(case_dir, edge_id):
+    """A draft finding (status lead) from one labelled arrow; prints its path. One finding per arrow."""
+    with case_lock(case_dir):
+        st = map_state(case_dir)
+        c = next((x for x in (st or {}).get("connections", []) if x["id"] == edge_id), None)
+        if c is None:
+            print("That connection isn't on the map (it may have been changed: refresh and try again).", file=sys.stderr)
+            return 1
+        if c["finding"]:
+            print(os.path.join(case_dir, "Findings", c["finding"][0] + ".md"))
+            return 0
+        title = re.sub(r'[\\/:*?"<>|#^\[\]]', "-", connection_text(c)).strip()[:150] or "Connection"
+        path = os.path.join(case_dir, "Findings", f"{title}.md")
+        n = 2
+        while os.path.exists(path):
+            path = os.path.join(case_dir, "Findings", f"{title} ({n}).md")
+            n += 1
+        root = os.path.dirname(os.path.abspath(case_dir))
+        tpl_path = os.path.join(root, "_templates", "Finding.md")
+        tpl = open(tpl_path, encoding="utf-8").read() if os.path.exists(tpl_path) else TEMPLATES["Finding"]
+        text = (tpl.replace(MARK, "").rstrip() + "\n").replace("{{title}}", connection_text(c)).replace(
+            "{{date:YYYY-MM-DD}}", utc("%Y-%m-%d")).replace("{{date}}", utc("%Y-%m-%d")).replace("{{time}}", utc("%H:%M"))
+        text = re.sub(r"(?m)^type: finding$", f"type: finding\nmap_edge: {json.dumps(c['id'])}", text, count=1)
+        if st.get("subject"):
+            text = re.sub(r"(?m)^subjects: \[\]$", "subjects:\n  - " + json.dumps(st["subject"]), text, count=1)
+        said = (f"On the mind map: **{cell(c['from'])}** {c['arrow']} *{cell(c['label'])}* {c['arrow']} **{cell(c['to'])}**. "
+                "Replace this with what the sources show: what was seen, where and when.")
+        placeholder = "What the source shows, in plain terms, with the date and where it was seen. No interpretation here."
+        text = text.replace(placeholder, said, 1) if placeholder in text else text.rstrip() + f"\n\n## From the mind map\n{said}\n"
+        agg = all_selectors(case_dir)
+        cand = []
+        for k, v in c["from_ids"] + c["to_ids"]:
+            for (ak, av), a in agg.items():
+                if (ak == k or {ak, k} <= {"username", "telegram"}) and same_value(k, av, v):
+                    cand += [(n_, v) for n_ in sorted(a["notes"]) if n_]
+        if cand:
+            lines = "\n".join(f"- {wlink(vpath(case_dir, 'Results', n_[:-3]))} (mentions {code(v, 80)})"
+                              for n_, v in list(dict.fromkeys(cand))[:12])
+            hint = ("\n\n*Results that mention these identifiers. Add the ones this finding rests on to **results** "
+                    "above, and delete the rest.*\n")
+            text = (text.replace("## Sources\n- \n", "## Sources\n" + lines + hint, 1) if "## Sources\n- \n" in text
+                    else text.rstrip() + "\n\n## Sources\n" + lines + hint)
+        write_if_missing(path, text)
+        update_case(case_dir)
+        write_map_status(case_dir)
+    print(path)
+    return 0
+
+
+def obsidian_running():
+    try:
+        return subprocess.run(["pgrep", "-i", "obsidian"], capture_output=True, timeout=10).returncode == 0
+    except (OSError, subprocess.SubprocessError):
+        return True                                    # can't tell: keep watching (it stops after 12 hours anyway)
+
+
+def cmd_map_watch(case_dir):
+    """Keep the map's status note current while Obsidian is open: rewrite it a moment after the
+    map or the findings change. One watcher per case; it stops when Obsidian closes, or after 12 hours."""
+    pidf = os.path.join(case_dir, ".truebearing", "map-watch.pid")
+    os.makedirs(os.path.dirname(pidf), mode=0o700, exist_ok=True)
+    try:
+        os.kill(int(read_text(pidf, 64).strip()), 0)
+        return 0                                       # already watching this case
+    except (OSError, ValueError):
+        pass
+    write(pidf, str(os.getpid()))
+    def sig():
+        out = []
+        for p in (os.path.join(case_dir, MIND_MAP), os.path.join(case_dir, "Findings")):
+            try:
+                out.append(os.stat(p).st_mtime_ns)
+            except OSError:
+                out.append(0)
+        return tuple(out)
+    start, last, seen, misses = time.time(), sig(), False, 0
+    try:
+        limit = float(os.environ.get("TB_MAP_WATCH_SECONDS") or 12 * 3600)
+        while time.time() - start < limit and os.path.isdir(case_dir):
+            time.sleep(2)
+            now = sig()
+            if now != last:
+                time.sleep(1)                          # let Obsidian finish saving
+                try:
+                    with case_lock(case_dir):
+                        write_map_status(case_dir)
+                except Exception:                      # a bad moment: try again on the next change
+                    pass
+                last = sig()
+            if obsidian_running():
+                seen, misses = True, 0
+            elif seen or time.time() - start > 120:
+                misses += 1
+                if misses >= 3:
+                    break
+    finally:
+        try:
+            if read_text(pidf, 64).strip() == str(os.getpid()):
+                os.remove(pidf)
+        except OSError:
+            pass
     return 0
 
 
@@ -2583,6 +2814,18 @@ def report_sections(case_dir):
             r += [f"| {cell(e['ref'])} | {cell(e['folder'])} | `{e['sha'] or '—'}` | {'matches' if e['ok'] else 'PROBLEM'} |"
                   for e in f["evidence"]]
             r.append("")
+    fnum = {f["name"]: i for i, f in enumerate(inc, 1)}
+    mp = read_map(case_dir) if os.path.exists(os.path.join(case_dir, MIND_MAP)) else None
+    if mp:
+        ef = edge_findings(case_dir)
+        rel = [(c, ef[c["id"]][0]) for c in mp["connections"] if c["id"] in ef and ef[c["id"]][0] in fnum]
+        if rel:
+            r += ["## Connections relied on", "",
+                  "Links between people, accounts and identifiers drawn on the case's mind map, each backed by a reportable finding.", "",
+                  "| From | Connection | To | Finding |", "|---|---|---|---|"]
+            r += [f"| {cell(c['from'])} | {c['arrow']} {cell(c['label'])} {c['arrow']} | {cell(c['to'])} | F{fnum[name]} |"
+                  for c, name in sorted(rel, key=lambda x: fnum[x[1]])]
+            r.append("")
     chron = [r for r in chronology(case_dir) if r[4]]
     r += ["## Chronology", "", "Dated events marked reportable (and the last-seen time), oldest first.", ""]
     r += (["| When (UTC) | What | Kind of time |", "|---|---|---|"]
@@ -2777,9 +3020,15 @@ def main(argv):
             "report-sections": (cmd_report_sections, 2), "findings-hash": (cmd_findings_hash, 1),
             "discount": (cmd_discount, 3), "integrity": (cmd_integrity, 1), "review-hashes": (cmd_review_hashes, 1),
             "close-check": (cmd_close_check, 1), "from-flag": (cmd_from_flag, 2),
-            "map": (cmd_map, 1), "map-searches": (cmd_map_searches, 1), "map-summary": (cmd_map_summary, 1),
-            "map-reset": (cmd_map_reset, 1)}
-    if len(argv) < 2 or argv[1] not in cmds or len(argv) - 2 != cmds[argv[1]][1]:
+            "map": (cmd_map, (1, 3)), "map-searches": (cmd_map_searches, 1), "map-summary": (cmd_map_summary, 1),
+            "map-reset": (cmd_map_reset, (1, 3)), "map-connections": (cmd_map_connections, 1),
+            "map-finding": (cmd_map_finding, 2), "map-watch": (cmd_map_watch, 1)}
+    if len(argv) < 2 or argv[1] not in cmds:
+        print(__doc__)
+        return 2
+    n = cmds[argv[1]][1]
+    lo, hi = n if isinstance(n, tuple) else (n, n)
+    if not lo <= len(argv) - 2 <= hi:
         print(__doc__)
         return 2
     return cmds[argv[1]][0](*argv[2:])

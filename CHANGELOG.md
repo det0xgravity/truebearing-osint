@@ -4,6 +4,33 @@ All notable changes to this project are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and the project uses
 [Semantic Versioning](https://semver.org/).
 
+## [0.46.0] - 2026-12-08
+
+### Added
+- **Labelled arrows become draft findings.** Draw an arrow between two cards
+  on the mind map and label it (*wife*, *same photo as*). The status note
+  lists these connections, and **Mind map → Turn connections into findings**
+  makes a draft finding (status lead) from one or all of them: it records the
+  connection, names the subject, and lists the results that mention the
+  cards' identifiers, to cite. Connections backed by reportable findings go
+  in the report under **Connections relied on**.
+- **The map starts with what you know.** When a case's map is first opened
+  (or started afresh), True Bearing asks for the subject's name and what you
+  already have, and puts each value on a card in its group.
+- **Run all**: the search list can run every search the map still needs, one
+  after another, after one confirmation.
+
+### Changed
+- The search list comes back after each search, showing what's left, until
+  you cancel it.
+- **The status note keeps itself current.** While Obsidian is open, it's
+  rewritten a moment after the map or the findings change, so finds you've
+  placed drop off the list without running another search.
+- The status note opens with the next step, then the finds to place (the
+  usual next step after a search), the searches to run, the connections and
+  the avenues. Writing *nothing found* in a group counts as looked at.
+- Shorter *Start here* card.
+
 ## [0.45.1] - 2026-12-08
 
 ### Changed

@@ -22,12 +22,13 @@ The hub. Besides opening each menu, it lets you:
 
 | Option (or command) | What it does |
 |---|---|
-| Search something on the map (`tb-mindmap search`) | Lists every identifier on the map with the searches still to run (needed ones first, then optional). Pick one: the matching menu opens with the identifier filled in |
-| Open the mind map in Obsidian (`tb-mindmap open`) | Creates the map if the case has none (an existing one is never replaced) |
+| Search something on the map (`tb-mindmap search`) | Lists every identifier on the map with the searches still to run (needed ones first, then optional). Pick one: the matching menu opens with the identifier filled in, and the list comes back when it ends. **▶ Run all** runs every needed search one after another, after one confirmation |
+| Open the mind map in Obsidian (`tb-mindmap open`) | Creates the map if the case has none, asking for the subject's name and what you already have (an existing map is never replaced). While Obsidian is open, the status note on the map updates a moment after the map changes |
+| Turn connections into findings (`tb-mindmap connections`) | A labelled arrow on the map (or all of them) becomes a draft finding (status lead) recording the connection, with the results that mention its identifiers listed to cite. Connections backed by reportable findings go in the report |
 | What's left? (`tb-mindmap status`) | Searches still to run, finds still to review and avenues not looked at, or *All avenues exhausted* |
 | Start a fresh map (`tb-mindmap fresh`) | A new subject map; the old one is kept in the case's `.truebearing` folder. Close the map's tab in Obsidian first |
 
-The map starts with the subject in the middle and a group per **avenue** around it (usernames, emails, phones, domains, accounts, names, dates, associates, places, work, images, vehicles, records, breaches, dark web). A group's name tells True Bearing what its cards are. True Bearing only reads the map; it never edits it (Obsidian saves it too). After every search it rewrites `Mind map status.md`, which is embedded on the map: the searches to run, identifiers the tools found that aren't on the map yet (with the group they belong in), and an avenues table. Finds in the **Not deemed relevant** group count as reviewed; a **green** card counts as finished, and a **green** group as looked at. See the [investigation guide](INVESTIGATION-GUIDE.md#34-the-mind-map-where-every-search-starts).
+The map starts with the subject in the middle and a group per **avenue** around it (usernames, emails, phones, domains, accounts, names, dates, associates, places, work, images, vehicles, records, breaches, dark web). A group's name tells True Bearing what its cards are. True Bearing only reads the map once it exists; it never edits it (Obsidian saves it too). After every search, and a moment after the map changes while Obsidian is open, it rewrites `Mind map status.md`, which is embedded on the map: the searches to run, identifiers the tools found that aren't on the map yet (with the group they belong in), and an avenues table. Finds in the **Not deemed relevant** group count as reviewed; a **green** card counts as finished, and a **green** group as looked at. See the [investigation guide](INVESTIGATION-GUIDE.md#34-the-mind-map-where-every-search-starts).
 
 ## tb-missing
 

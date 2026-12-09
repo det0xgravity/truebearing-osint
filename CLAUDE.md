@@ -163,9 +163,12 @@ Still untested: Proxmox/Kasm, Kali, Parrot, macOS. See CHANGELOG.md.
    x86_64 Linux with KVM, behind the same tb-android menu through adb; the
    maintainer's notes are in the untracked `Android Emulation.md`.
 
-7. **Mind map, next stage (agreed Dec 2026):** labelled arrows → draft
-   findings on request (status lead), and a chart of the reportable part of
-   the map in the report. Not started. Tried in the XFCE VM (0.44.0): the
+7. **Mind map (0.44.0–0.46.0):** labelled arrows → draft findings (0.46.0,
+   `map_edge` in the finding's front matter ties it to the arrow), and the
+   report's *Connections relied on* table. Still to do: a picture of the
+   reportable part of the map in the report (check pandoc embeds SVG in docx
+   first). The status watcher (`tb_vault map-watch`, started by
+   `tb-mindmap open`) is untested in real Obsidian. Tried in the XFCE VM (0.44.0): the
    embedded status note redraws when rewritten; Obsidian froze once while a
    card was being typed and cards were hard to drag (canvas drawn without 3D
    acceleration, suspected, not proven). Cards wouldn't drag: UTM's pointer

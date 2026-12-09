@@ -362,7 +362,8 @@ fi
 # tb-mindmap starts a menu with TB_PIVOT=<file> holding "pick=<option prefix>" and
 # "value=<identifier>". The menu's matching option is chosen for the investigator,
 # and the next text box opens with the identifier filled in: they still see it and
-# confirm it. Each is used once. The file, not a variable, records that, because
+# confirm it, unless the file also says "auto=1" (they confirmed the whole list of
+# searches already, in tb-mindmap's "run every search"). Each is used once. The file, not a variable, records that, because
 # $(ui_list …) runs in a subshell.
 if [ -n "${TB_PIVOT:-}" ] && [ -f "$TB_PIVOT" ]; then
   eval "_ui_list_base() $(declare -f ui_list | sed 1d)"
@@ -384,6 +385,10 @@ if [ -n "${TB_PIVOT:-}" ] && [ -f "$TB_PIVOT" ]; then
     v=$(_ui_pivot_get value)
     if [ -n "$v" ] && [ -z "$(_ui_pivot_get pick)" ]; then
       _ui_pivot_drop value
+      if [ "$(_ui_pivot_get auto)" = 1 ]; then
+        printf '%s\n' "$v"
+        return 0
+      fi
       _ui_entry_base "$1" "$v"
       return
     fi

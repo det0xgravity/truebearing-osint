@@ -766,6 +766,42 @@ check "a search from the map opens the tool's matching option with the identifie
 menu tb-mindmap "Start a fresh" "y"
 check "a fresh map keeps the old one" \
   "! grep -q newpivot42 '$MC/Mind map.canvas' && grep -lq newpivot42 '$MC'/.truebearing/Mind\ map\ *.canvas"
+python3 "$R/lib/tb_vault.py" map-reset "$MC" "Jane Doe" "batchuser9, jane@example.org, 12 High Street Leeds, Bob Smith" > /dev/null 2>&1
+check "a new map starts with the subject's name and what's known, each in its group" \
+  "mm map-searches | grep -q '^username	batchuser9	' && mm map-searches | grep -q '^email	jane@example.org	' && grep -q '## Jane Doe' '$MC/Mind map.canvas' && grep -q 'tb-seed-addresses-places-0' '$MC/Mind map.canvas'"
+cat > "$W/pivbin/tb-username" <<'EOF2'
+#!/usr/bin/env bash
+. "$TB_HOME/lib/ui.sh"
+c=$(ui_list "Username & email" "Username search" "Email search" "Google account") || exit 1
+v=$(ui_entry "Value:") || exit 1
+echo "STUB username chose=$c value=$v"
+EOF2
+chmod +x "$W/pivbin/tb-username"
+PATH="$W/pivbin:$PATH" menu tb-mindmap "Search" "▶ Run all" "y"
+check "run all: every needed search runs, each opening on the identifier without asking again" \
+  "[ \"\$(grep -c '^STUB' '$W/out.txt')\" -eq 4 ] && grep -q 'STUB username chose=Username search value=batchuser9' '$W/out.txt' && grep -q 'STUB chose=Email address value=jane@example.org' '$W/out.txt'"
+python3 - "$MC/Mind map.canvas" <<'EOF2'
+import json, sys
+d = json.load(open(sys.argv[1]))
+ids = {n.get("text"): n["id"] for n in d["nodes"] if n.get("type") == "text"}
+d["edges"] += [{"id": "edge0001", "fromNode": ids["Bob Smith"], "toNode": "tb-subject", "label": "cousin of"},
+               {"id": "edge0002", "fromNode": ids["batchuser9"], "toNode": ids["jane@example.org"]}]
+json.dump(d, open(sys.argv[1], "w"))
+EOF2
+check "labelled arrows are listed as connections; unlabelled ones aren't" \
+  "mm map-connections | grep -q '^edge0001	Bob Smith → cousin of → Jane Doe	$' && ! mm map-connections | grep -q edge0002"
+menu tb-mindmap "Turn" "Bob Smith"
+F="$MC/Findings/Bob Smith → cousin of → Jane Doe.md"
+check "a connection becomes a draft finding (lead), linked from the status note" \
+  "grep -q '^map_edge: \"edge0001\"' \"$F\" && grep -q '^status: lead' \"$F\" && grep -q 'Jane Doe' \"$F\" && grep -q 'Findings/Bob Smith → cousin of → Jane Doe' '$MC/Mind map status.md' && grep -q 'draft finding from the mind map' '$MC/audit.log'"
+sed -i.bak 's/^status: lead/status: corroborated/; s/^reportable: false/reportable: true/' "$F" && rm -f "$F.bak"
+python3 "$R/lib/tb_vault.py" report-sections "$MC" "$W/mmreport" > /dev/null
+check "the report lists connections backed by reportable findings" \
+  "grep -q '## Connections relied on' '$W/mmreport/findings-section.md' && grep -q '| Bob Smith | → cousin of → | Jane Doe | F1 |' '$W/mmreport/findings-section.md'"
+TB_MAP_WATCH_SECONDS=8 python3 "$R/lib/tb_vault.py" map-watch "$MC" & wpid=$!
+sleep 1; mmcard Usernames "watchme77"; sleep 5
+check "the watcher refreshes the status note when the map changes" "grep -q watchme77 '$MC/Mind map status.md'"
+kill "$wpid" 2>/dev/null; wait "$wpid" 2>/dev/null
 printf 'general\n' > "$XDG_CONFIG_HOME/truebearing/active_case"
 
 section "Installer module selection"
