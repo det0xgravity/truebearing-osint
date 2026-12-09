@@ -723,8 +723,15 @@ check "the avenues table shows what's been looked at" \
 mkdir -p "$MC/domain/jdoe-shop.com_20261208-121000"; printf 'Registrant email: owner@jdoe-shop.com\nPhone: +1 613 555 0142\n' > "$MC/domain/jdoe-shop.com_20261208-121000/rdap.txt"
 for d in username/jdoe1987_20261208-120000 breach/jdoe1987_20261208-120500; do mkdir -p "$MC/$d"; : > "$MC/$d/console.log"; done
 for d in "$MC"/username/* "$MC"/breach/* "$MC"/domain/*; do python3 "$R/lib/tb_vault.py" result "$MC" "$d" > /dev/null; done
-check "searches run on it are ticked off, and the tools' finds are listed with the group they belong in" \
-  "grep -q '| Usernames | 1 | — | ✔ covered |' '$MC/Mind map status.md' && grep -q 'owner@jdoe-shop.com. | email | Emails' '$MC/Mind map status.md' && grep -q '+16135550142' '$MC/Mind map status.md'"
+check "searches run on it are ticked off, and the tools' finds are listed under the group they belong in" \
+  "grep -q '| Usernames | 1 | — | ✔ covered |' '$MC/Mind map status.md' && grep -A3 '^### Emails (1)' '$MC/Mind map status.md' | grep -qx 'owner@jdoe-shop.com' && grep -A3 '^### Phones (1)' '$MC/Mind map status.md' | grep -qx '+16135550142'"
+mkdir -p "$MC/username/x@jdoe-shop.com_20261208-122000"; printf '▶ holehe x@jdoe-shop.com\n[+] twitter.com\n' > "$MC/username/x@jdoe-shop.com_20261208-122000/console.log"
+python3 "$R/lib/tb_vault.py" result "$MC" "$MC/username/x@jdoe-shop.com_20261208-122000" > /dev/null
+check "sites an email is registered on go in Accounts, not Domains" \
+  "grep -A3 '^### Accounts &amp; profiles (1)' '$MC/Mind map status.md' | grep -qx 'twitter.com' && ! grep -q '^### Domains' '$MC/Mind map status.md'"
+mmcard "Accounts & profiles" "twitter.com"
+mm map > /dev/null
+check "a site pasted into Accounts gets no searches" "! mm map-searches | grep -q twitter.com"
 mmcard Emails "owner@jdoe-shop.com" 4; mmcard "Not deemed relevant" "+1 613 555 0142"; mmcard Phones "(***) ***-**56"
 check "empty avenues hold up 'exhausted'" "mm map-summary | grep -q 'avenues not looked at'"
 for g in "Domains & websites" "Accounts & profiles" "Names & aliases" "Dates & life events" "Associates" "Addresses & places" \

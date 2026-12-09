@@ -4,6 +4,17 @@ All notable changes to this project are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and the project uses
 [Semantic Versioning](https://semver.org/).
 
+## [0.45.1] - 2026-12-08
+
+### Changed
+- **Mind map finds can be copied onto the map.** The status note sorts finds
+  by the group they belong in, each group in a block with a copy button:
+  paste it inside the group and the finds land on one card, one per line, or
+  paste it into *Not deemed relevant* to set them all aside.
+- Sites an email is registered on (holehe) belong in *Accounts & profiles*,
+  not *Domains & websites*, and a site in an Accounts group is recorded, not
+  searched (no WHOIS on twitter.com).
+
 ## [0.45.0] - 2026-12-08
 
 ### Changed

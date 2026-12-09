@@ -1443,7 +1443,8 @@ def all_selectors(case_dir):
         if not os.path.isdir(os.path.join(case_dir, rec.get("folder", "\0"))):
             continue                                          # result folder gone
         for s in rec.get("selectors", []):
-            a = agg.setdefault((s["type"], s["value"]), {"tools": set(), "notes": set(), "first": ""})
+            a = agg.setdefault((s["type"], s["value"]), {"tools": set(), "notes": set(), "first": "", "sources": set()})
+            a["sources"].add(str(s.get("source", "")))
             tool = s.get("tool") or rec.get("tool", "")
             if tool != SEARCHED:
                 a["tools"].add(tool)
@@ -1636,8 +1637,9 @@ MIND_MAP = "Mind map.canvas"
 MAP_STATUS = "Mind map status"
 DISMISS_GROUPS = ("not deemed relevant", "not relevant")
 DONE_COLOR = "4"                    # a green card: the investigator has finished with it
-MAP_KINDS = ("username", "email", "phone", "domain", "url", "telegram", "onion", "crypto", "ip", "coordinates", "name")
-KIND_ALIASES = {"user": "username", "handle": "username", "mail": "email", "e-mail": "email", "tel": "phone",
+MAP_KINDS = ("username", "email", "phone", "domain", "url", "telegram", "onion", "crypto", "ip", "coordinates", "name",
+             "service")
+KIND_ALIASES = {"registered": "service", "registered on": "service", "user": "username", "handle": "username", "mail": "email", "e-mail": "email", "tel": "phone",
                 "mobile": "phone", "site": "domain", "website": "url", "link": "url", "wallet": "crypto",
                 "btc": "crypto", "eth": "crypto", "location": "coordinates", "coords": "coordinates", "person": "name"}
 # kind → searches: (label results are saved under, menu tool, its menu option, needed before "exhausted")
@@ -1723,6 +1725,9 @@ def map_kind(text, hint=""):
             return (k, norm(k, v)) if norm(k, v) else ("", "")
         if hint == "account" and norm("username", m.group(2)):      # "instagram: jdoe" in Accounts
             return "username", norm("username", m.group(2))
+    if hint == "account" and "." in t and " " not in t and not t.lower().startswith(("http:", "https:")) \
+            and not RX["email"].fullmatch(t) and norm("domain", t):
+        return "service", norm("domain", t)             # "registered on twitter.com"
     if hint in ("username", "email", "phone", "domain", "crypto", "telegram") and not t.lower().startswith(("http:", "https:")):
         if norm(hint, t) and (hint != "domain" or "." in t):
             return hint, norm(hint, t)
@@ -1888,7 +1893,10 @@ def map_state(case_dir, agg=None, acc=None):
     for (k, v), a in sorted(agg.items(), key=lambda x: (-len(x[1]["tools"]), x[0])):
         if not a["tools"] or k == "url":                  # only searched, or a profile link (see Accounts)
             continue
-        kinds = ("username", "telegram") if k in ("username", "telegram") else (k,)
+        if k == "domain" and a.get("sources") and all(s.startswith("registered on") for s in a["sources"]):
+            k = "service"                                 # the subject has an account there (holehe and the like)
+        kinds = {"username": ("username", "telegram"), "telegram": ("username", "telegram"),
+                 "service": ("service", "domain"), "domain": ("domain", "service")}.get(k, (k,))
         if any(it["kind"] in kinds and same_value(k, it["value"], v) for it in items):
             continue
         finds.append((k, v, a))
@@ -1941,18 +1949,37 @@ def map_status_page(case_dir, st):
         out.append("\n".join(lines))
     if st["finds"]:
         lines = ["## Finds not yet on the map", "",
-                 "Identifiers the tools reported that aren't on the map. Add the ones that matter; drag the rest into *Not deemed relevant* (several per card is fine, one per line).",
-                 "", "| Found | Kind | Goes in | Seen by | In |", "|---|---|---|---|---|"]
+                 "What the tools reported that isn't on the map, by the group it belongs in. To add a group's finds: "
+                 "click the block's **copy** button (top right of the block), double-click inside that group on the map "
+                 "and paste: they land on one card, one per line. Delete the lines that don't matter, or paste the whole "
+                 "block into **Not deemed relevant** to set them all aside."]
         homes = {}
         for a in st["avenues"]:
             homes.setdefault(group_hint(a["label"]), a["label"])
             if re.search(r"place|address|location", a["label"].lower()):
                 homes.setdefault("coordinates", a["label"])
+        by_home = {}
         for k, v, a in st["finds"][:200]:
-            notes = " ".join(wlink(vpath(case_dir, "Results", n[:-3]), f"{i + 1}", True)
-                             for i, n in enumerate(sorted(a["notes"])[:4]) if n)
-            home = homes.get({"telegram": "account", "onion": "crypto", "ip": "domain"}.get(k, k), "")
-            lines.append(f"| {code(v, 100)} | {k} | {cell(home) or '—'} | {cell(', '.join(sorted(a['tools'])), 80)} | {notes} |")
+            hint = {"telegram": "account", "service": "account", "onion": "crypto", "ip": "domain"}.get(k, k)
+            by_home.setdefault(homes.get(hint, "") or "Anywhere on the map", []).append((k, v, a))
+        order = [a["label"] for a in st["avenues"]] + ["Anywhere on the map"]
+        for home in sorted(by_home, key=lambda h: order.index(h) if h in order else len(order)):
+            group = by_home[home]
+            lines += ["", f"### {cell(home)} ({len(group)})", "",
+                      fence("\n".join(("registered on: " + v) if k == "service" and home == "Anywhere on the map"
+                                       else v for k, v, a in group))]
+            src = {}
+            for k, v, a in group:
+                for n in sorted(a["notes"])[:4]:
+                    if n:
+                        src.setdefault(n, set()).update(a["tools"])
+            if src:
+                lines.append("From " + "; ".join(
+                    f"{wlink(vpath(case_dir, 'Results', n[:-3]), n[:-3].split(' - ', 1)[0])} ({cell(', '.join(sorted(tl)), 60)})"
+                    for n, tl in sorted(src.items())[:6]))
+            kinds = sorted({k for k, v, a in group})
+            if "service" in kinds:
+                lines.append("\n*Sites the identifier is registered on (no searches run on these).*")
         if len(st["finds"]) > 200:
             lines.append(f"\n{len(st['finds']) - 200} more: see {wlink(vpath(case_dir, 'Selectors'), 'Selectors')}.")
         out.append("\n".join(lines))
