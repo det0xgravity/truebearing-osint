@@ -189,7 +189,7 @@ For each line of enquiry you want to track, add a **Lead** (Notes → **New note
 
 ### 3.4 The mind map: where every search starts
 
-A new case opens its **mind map** in Obsidian (`Mind map.canvas`, Obsidian's built-in Canvas). It's laid out around the **subject**, the card in the middle (write their name on it). Each group around it is an **avenue**, something to find out about them:
+A new case opens its **mind map** in Obsidian (`Mind map.canvas`, Obsidian's built-in Canvas). In a Linux VM, turn on community plugins once (Settings → Community plugins) so True Bearing's pointer fix lets you drag cards ([Troubleshooting](TROUBLESHOOTING.md)). It's laid out around the **subject**, the card in the middle (write their name on it). Each group around it is an **avenue**, something to find out about them:
 
 - **Left, the identifiers the tools search:** Usernames, Emails, Phones, Domains & websites, Accounts & profiles.
 - **Right, their life:** Names & aliases, Dates & life events, Associates, Addresses & places, Work & education.

@@ -458,6 +458,16 @@ check "subject's name pre-filled into the US missing-persons search" "grep -q 'c
 section "Notes (Obsidian vault)"
 python3 "$R/lib/tb_vault.py" setup "$W/data" > /dev/null
 check "vault settings and templates created" "[ -f '$W/data/Cases/.obsidian/templates.json' ] && [ -f '$W/data/Cases/_templates/Person.md' ]"
+if [ "$(uname)" = Linux ]; then
+  OB="$W/data/Cases/.obsidian"
+  check "the VM pointer fix is installed and switched on (Linux)" \
+    "[ -f '$OB/plugins/truebearing-pointer/main.js' ] && grep -q truebearing-pointer '$OB/community-plugins.json'"
+  printf '[]\n' > "$OB/community-plugins.json"
+  python3 "$R/lib/tb_vault.py" setup "$W/data" > /dev/null
+  check "the pointer fix stays off once turned off in Obsidian" "! grep -q truebearing-pointer '$OB/community-plugins.json'"
+else
+  printf '  skip  VM pointer fix (Linux only)\n'
+fi
 check "every case gets Case.md and appears in Home.md" "[ -f '$CASE/Case.md' ] && grep -q 'general/Case' '$W/data/Cases/Home.md'"
 check "finished results are listed in Results.md" "grep -q 'Case map' '$CASE/Results.md'"
 check "each result has its own note with provenance" "ls '$CASE'/Results/*' Case map - '*.md >/dev/null && grep -q 'evidence\] Provenance' \"\$(ls '$CASE'/Results/*' Case map - '*.md | head -1)\""

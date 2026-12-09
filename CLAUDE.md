@@ -168,7 +168,11 @@ Still untested: Proxmox/Kasm, Kali, Parrot, macOS. See CHANGELOG.md.
    the map in the report. Not started. Tried in the XFCE VM (0.44.0): the
    embedded status note redraws when rewritten; Obsidian froze once while a
    card was being typed and cards were hard to drag (canvas drawn without 3D
-   acceleration, suspected, not proven). The subject layout with avenue
+   acceleration, suspected, not proven). Cards wouldn't drag: UTM's pointer
+   reaches Chromium as pointerType "pen" (confirmed in the console) and the
+   canvas drags only for "mouse"; 0.45.1 adds the vault plugin
+   `truebearing-pointer` (Linux, `POINTER_JS` in `lib/tb_vault.py`).
+   Unconfirmed that it fixes dragging in the VM. The subject layout with avenue
    groups (0.45.0) took ideas, not layout or categories, from a course's
    target map: don't copy course material into it.
 

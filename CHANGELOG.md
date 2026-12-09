@@ -15,6 +15,14 @@ All notable changes to this project are documented here. The format follows
   not *Domains & websites*, and a site in an Accounts group is recorded, not
   searched (no WHOIS on twitter.com).
 
+### Fixed
+- **Canvas cards wouldn't drag with the mouse in Linux VMs.** UTM's and
+  VirtualBox's pointer reaches Obsidian as a pen, and the canvas only drags
+  for a mouse. On Linux the case vault gets a small plugin of True Bearing's
+  own, *True Bearing: VM pointer fix*, that reports such a pointer (a pen
+  without tilt) as a mouse. Obsidian runs it once Restricted mode is turned
+  off (Settings → Community plugins); turned off there, it stays off.
+
 ## [0.45.0] - 2026-12-08
 
 ### Changed

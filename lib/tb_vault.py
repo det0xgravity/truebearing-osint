@@ -329,6 +329,51 @@ OBSIDIAN_DEFAULTS = {
 MANAGED = {"app.json": {"showUnsupportedFiles": True}}
 
 
+# A vault plugin for Linux VMs: UTM, VirtualBox and others give the VM an absolute
+# pointer that Chromium reports as a pen, and Obsidian's canvas only drags cards for
+# a mouse. A pen with no tilt or twist is the VM's pointer: report it as a mouse.
+POINTER_PLUGIN = "truebearing-pointer"
+POINTER_MANIFEST = {"id": POINTER_PLUGIN, "name": "True Bearing: VM pointer fix", "version": "1.0.0",
+                    "minAppVersion": "1.0.0", "isDesktopOnly": True, "author": "True Bearing OSINT",
+                    "description": "Lets canvas cards be dragged in virtual machines whose mouse is reported as a pen."}
+POINTER_JS = """// True Bearing: report a VM's tablet-style pointer as a mouse, so canvas cards drag.
+const { Plugin, Platform } = require("obsidian");
+const TYPES = ["pointerdown", "pointermove", "pointerup", "pointercancel", "pointerover", "pointerout",
+  "pointerenter", "pointerleave", "gotpointercapture", "lostpointercapture"];
+function asMouse(e) {
+  if (e.pointerType === "pen" && !e.tiltX && !e.tiltY && !e.twist) {
+    try { Object.defineProperty(e, "pointerType", { value: "mouse" }); } catch (err) { /* leave it */ }
+  }
+}
+module.exports = class TrueBearingPointer extends Plugin {
+  onload() {
+    if (!Platform.isLinux) return;
+    const watch = (win) => { for (const t of TYPES) this.registerDomEvent(win, t, asMouse, { capture: true }); };
+    watch(window);
+    this.registerEvent(this.app.workspace.on("window-open", (_, win) => watch(win)));
+  }
+};
+"""
+
+
+def pointer_plugin(obs):
+    """Install the pointer fix (Linux only). It's switched on the first time; if the
+    investigator turns it off in Obsidian, it stays off."""
+    if not sys.platform.startswith("linux"):
+        return
+    d = os.path.join(obs, "plugins", POINTER_PLUGIN)
+    first = not os.path.isdir(d)
+    write(os.path.join(d, "manifest.json"), json.dumps(POINTER_MANIFEST, indent=2) + "\n")
+    write(os.path.join(d, "main.js"), POINTER_JS)
+    if first:
+        cp = os.path.join(obs, "community-plugins.json")
+        on = read_json(cp, []) or []
+        if not isinstance(on, list):
+            on = []
+        if POINTER_PLUGIN not in on:
+            write(cp, json.dumps(on + [POINTER_PLUGIN], indent=2) + "\n")
+
+
 # --- small helpers ----------------------------------------------------------------
 def utc(fmt="%Y-%m-%d %H:%M UTC"):
     return datetime.datetime.now(datetime.timezone.utc).strftime(fmt)
@@ -1109,6 +1154,7 @@ def cmd_setup(data_dir):
     conf["enabledCssSnippets"] = snippets
     write(ap, json.dumps(conf, indent=2) + "\n")
     write(os.path.join(obs, "snippets", "truebearing.css"), THEME_CSS)
+    pointer_plugin(obs)
     for name, text in TEMPLATES.items():
         p = os.path.join(root, "_templates", f"{name}.md")
         # refresh our own templates; a template you've edited is left alone
