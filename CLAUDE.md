@@ -171,8 +171,9 @@ Still untested: Proxmox/Kasm, Kali, Parrot, macOS. See CHANGELOG.md.
    acceleration, suspected, not proven). Cards wouldn't drag: UTM's pointer
    reaches Chromium as pointerType "pen" (confirmed in the console) and the
    canvas drags only for "mouse"; 0.45.1 adds the vault plugin
-   `truebearing-pointer` (Linux, `POINTER_JS` in `lib/tb_vault.py`).
-   Unconfirmed that it fixes dragging in the VM. The subject layout with avenue
+   `truebearing-pointer` (Linux, `POINTER_JS` in `lib/tb_vault.py`), which
+   fixed dragging in the XFCE VM (2026-12-08, after turning on community
+   plugins). The subject layout with avenue
    groups (0.45.0) took ideas, not layout or categories, from a course's
    target map: don't copy course material into it.
 
